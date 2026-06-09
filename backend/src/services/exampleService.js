@@ -1,8 +1,12 @@
-// Servicio de ejemplo. Aquí irán la lógica de negocio y consultas a modelos.
+const { calcularCuposDiarios } = require('../../services/cuposService');
 
 class ExampleService {
   async getGreeting(name) {
     return `Hola, ${name || 'mundo'}`;
+  }
+
+  calcularCupos(configuracion) {
+    return calcularCuposDiarios(configuracion);
   }
 }
 

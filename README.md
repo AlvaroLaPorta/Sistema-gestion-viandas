@@ -1,54 +1,58 @@
-# TP-Integrador
-
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
 # TP Integrador
 
-Proyecto base con backend en Express y un frontend en React/Vite para una empresa de venta de viandas.
+Repositorio base para el proyecto parcial con backend en Express + Sequelize y frontend en React + Vite.
 
 ## Estructura
 
-- `backend/`: API con Express, Sequelize y SQLite.
-- `frontend/`: landing page y punto de partida para el sitio comercial.
+- `backend/`: API, modelos, middlewares, scripts y pruebas.
+- `frontend/`: interfaz en React con páginas, componentes y servicios HTTP.
+
+## Backend
+
+- `backend/app.js`: configura Express, rutas y manejo de errores.
+- `backend/db.js`: configuración de Sequelize con SQLite.
+- `backend/routes/`: enrutadores de la API.
+- `backend/controllers/`: controladores de cada recurso.
+- `backend/services/`: reglas de negocio reutilizables.
+- `backend/models/`: modelos de Sequelize.
+- `backend/middlewares/`: autenticación, validaciones y errores.
+- `backend/tests/`: pruebas automatizadas.
+- `backend/scripts/`: inicialización y seed de la base.
 
 ## Frontend
 
-El frontend incluye una landing moderna para una empresa de viandas con:
+- `frontend/index.html`: punto de entrada HTML.
+- `frontend/src/App.jsx`: layout principal y rutas.
+- `frontend/src/pages/`: pantallas principales.
+- `frontend/src/components/`: componentes visuales reutilizables.
+- `frontend/src/services/`: cliente HTTP y servicios por recurso.
 
-- hero con propuesta de valor y CTA de contacto,
-- menú semanal con cards,
-- planes de suscripción,
-- beneficios del servicio,
-- testimonios y bloque final de contacto.
+## Arranque
 
-## Cómo ejecutarlo
+1. Instalar dependencias dentro de cada carpeta:
 
-### Backend
+	```bash
+	cd backend
+	npm install
+	cd ../frontend
+	npm install
+	```
 
-```bash
-cd backend
-npm install
-npm run dev
-```
+2. Levantar el backend:
 
-### Frontend
+	```bash
+	cd backend
+	npm run dev
+	```
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+3. Levantar el frontend:
 
-Por defecto el frontend corre en `http://localhost:5173` y el backend en `http://localhost:3000`.
+	```bash
+	cd frontend
+	npm run dev
+	```
 
+## Variables de entorno
+
+- `backend/.env`: `PORT`, `SQLITE_STORAGE`.
+- `frontend/.env`: `VITE_API_URL`.

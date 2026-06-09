@@ -1,15 +1,6 @@
 require('dotenv').config();
-const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors');
-const { sequelize } = require('../config/database');
-
-const app = express();
-app.use(cors());
-app.use(bodyParser.json());
-
-// Example route
-app.get('/', (req, res) => res.json({ ok: true, env: process.env.NODE_ENV || 'development' }));
+const app = require('../app');
+const { sequelize } = require('../db');
 
 const PORT = process.env.PORT || 3000;
 
