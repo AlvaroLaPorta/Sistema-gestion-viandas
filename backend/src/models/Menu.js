@@ -6,20 +6,35 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
-      cuposDisponibles: {
-        type: DataTypes.INTEGER,
+      descripcion: {
+        type: DataTypes.STRING,
         allowNull: false,
-        defaultValue: 0,
       },
-      precioUnitario: {
+      fecha: {
+        type: DataTypes.DATEONLY,
+        allowNull: false,
+      },
+      tipo: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      precio: {
         type: DataTypes.FLOAT,
         allowNull: false,
-        defaultValue: 0,
+      },
+      cupoDiario: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      activo: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
     },
     {
       tableName: 'menus',
-      timestamps: true,
+      timestamps: false,
     }
   );
 };

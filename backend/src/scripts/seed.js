@@ -1,20 +1,52 @@
 require('dotenv').config();
-const { sequelize, Usuario, Menu } = require('../models');
+const { sequelize, Usuario, Menu, Pedido, Historial } = require('../models');
 
 async function main() {
   await sequelize.sync({ force: true });
 
-  await Usuario.bulkCreate([
-    { nombre: 'Admin', email: 'admin@demo.com', rol: 'admin' },
-    { nombre: 'Usuario Demo', email: 'usuario@demo.com', rol: 'usuario' },
+  // Crear usuarios
+  const usuarios = await Usuario.bulkCreate([
+    { 
+      nombre: 'Admin User', 
+      email: 'admin@demo.com', 
+      passwordHash: 'hash_demo_admin',
+      rol: 'admin',
+      activo: true
+    },
+    { 
+      nombre: 'Usuario Demo', 
+      email: 'usuario@demo.com', 
+      passwordHash: 'hash_demo_usuario',
+      rol: 'usuario',
+      activo: true
+    },
   ]);
 
-  await Menu.bulkCreate([
-    { nombre: 'Menú Ejecutivo', cuposDisponibles: 12, precioUnitario: 1500 },
-    { nombre: 'Menú Vegetariano', cuposDisponibles: 8, precioUnitario: 1300 },
+  // Crear menús
+  const menus = await Menu.bulkCreate([
+    { 
+      nombre: 'Milanesa con ensalada', 
+      descripcion: 'Milanesa de pollo con guarnición',
+      fecha: '2026-06-18',
+      tipo: 'clasico',
+      precio: 4500,
+      cupoDiario: 80,
+      activo: true
+    },
+    { 
+      nombre: 'Ensalada vegetariana', 
+      descripcion: 'Ensalada fresca con verduras de temporada',
+      fecha: '2026-06-18',
+      tipo: 'vegetariano',
+      precio: 3500,
+      cupoDiario: 40,
+      activo: true
+    },
   ]);
 
   console.log('Seed completado.');
+  console.log('Usuarios creados:', usuarios.length);
+  console.log('Menús creados:', menus.length);
 }
 
 main().catch((error) => {

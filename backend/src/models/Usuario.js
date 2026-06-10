@@ -11,15 +11,24 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         unique: true,
       },
+      passwordHash: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       rol: {
         type: DataTypes.STRING,
         allowNull: false,
         defaultValue: 'usuario',
       },
+      activo: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
     },
     {
       tableName: 'usuarios',
-      timestamps: true,
+      timestamps: false,
     }
   );
 };
