@@ -1,35 +1,30 @@
-module.exports = (sequelize, DataTypes) => {
-  return sequelize.define(
-    'Historial',
-    {
-      pedidoId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      usuarioId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      accion: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      fechaHora: {
-        type: DataTypes.DATE,
-        allowNull: false,
-      },
-      valorAnterior: {
-        type: DataTypes.JSON,
-        allowNull: true,
-      },
-      valorNuevo: {
-        type: DataTypes.JSON,
-        allowNull: true,
-      },
+const { DataTypes, Model } = require('sequelize');
+const sequelize = require('../config/database');
+
+class Historial extends Model {}
+
+Historial.init(
+  {
+    accion: {
+      type: DataTypes.STRING,
+      allowNull: false
     },
-    {
-      tableName: 'historial_pedidos',
-      timestamps: false,
+    detalle: {
+      type: DataTypes.TEXT,
+      allowNull: false
+    },
+  
+    fechaCambio: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW
     }
-  );
-};
+  },
+  {
+    sequelize,
+    modelName: 'Historial',
+    tableName: 'historiales'
+  }
+);
+
+module.exports = Historial;

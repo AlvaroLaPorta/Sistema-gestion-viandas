@@ -1,34 +1,35 @@
-module.exports = (sequelize, DataTypes) => {
-  return sequelize.define(
-    'Usuario',
-    {
-      nombre: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      email: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        unique: true,
-      },
-      passwordHash: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      rol: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        defaultValue: 'usuario',
-      },
-      activo: {
-        type: DataTypes.BOOLEAN,
-        allowNull: false,
-        defaultValue: true,
-      },
+const { DataTypes, Model } = require('sequelize');
+const sequelize = require('../config/database');
+
+class Usuario extends Model {}
+
+Usuario.init(
+  {
+    nombre: {
+      type: DataTypes.STRING,
+      allowNull: false
     },
-    {
-      tableName: 'usuarios',
-      timestamps: false,
+    email: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true,
+      validate: { isEmail: true }
+    },
+    passwordHash: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
+    rol: {
+      type: DataTypes.ENUM('admin', 'usuario'),
+      allowNull: false,
+      defaultValue: 'usuario'
     }
-  );
-};
+  },
+  {
+    sequelize,
+    modelName: 'Usuario',
+    tableName: 'usuarios'
+  }
+);
+
+module.exports = Usuario;

@@ -1,42 +1,54 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import React, { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useAuth } from '../components/auth/AuthContext';
 
-export default function LoginPage() {
+const LoginPage = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { login, isAuthenticated } = useAuth();
+  const [form, setForm] = useState({ email: 'admin@viandas.com', password: 'admin123' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (event) => {
+  if (isAuthenticated) return <Navigate to="/pedidos" replace />;
+
+  const handleChange = (event) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+  };
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    login(`token:${email || 'demo'}:${password || 'demo'}`);
-    navigate('/pedidos', { replace: true });
+    setError('');
+    setLoading(true);
+    try {
+      await login(form);
+      navigate('/pedidos');
+    } catch (err) {
+      setError(err.response?.data?.message || 'No se pudo iniciar sesion');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <main className="auth-shell">
-      <section className="surface-card auth-card">
-        <p className="eyebrow">Acceso</p>
-        <h2>Ingresar al panel</h2>
-        <p className="section-copy">Base para autenticación y sesión local. Luego se conectará a la API real.</p>
-
-        <form className="field-grid" onSubmit={handleSubmit}>
-          <label className="field">
-            <span>Email</span>
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="usuario@ejemplo.com" />
+    <main className="auth-page">
+      <section className="login-panel">
+        <h1>TP Viandas</h1>
+        <form onSubmit={handleSubmit} className="form">
+          <label>
+            Email
+            <input name="email" type="email" value={form.email} onChange={handleChange} required />
           </label>
-
-          <label className="field">
-            <span>Contraseña</span>
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" />
+          <label>
+            Password
+            <input name="password" type="password" value={form.password} onChange={handleChange} required />
           </label>
-
-          <button className="button" type="submit">
-            Entrar
-          </button>
+          {error && <p className="error">{error}</p>}
+          <button type="submit" disabled={loading}>{loading ? 'Ingresando...' : 'Ingresar'}</button>
         </form>
+        <p className="hint">admin@viandas.com / admin123 | ana@viandas.com / usuario123</p>
       </section>
     </main>
   );
-}
+};
+
+export default LoginPage;

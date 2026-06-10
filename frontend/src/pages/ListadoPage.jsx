@@ -1,42 +1,145 @@
-import { useMemo, useState } from 'react';
-import Filtros from '../components/pedidos/Filtros';
-import PedidoTable from '../components/pedidos/PedidoTable';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../components/auth/AuthContext';
+import { createPedido, getMenus, getPedidos } from '../services/api.service';
 
-const pedidos = [
-  { id: 1, cliente: 'Ana Torres', menu: 'Vegetariano', estado: 'Confirmado' },
-  { id: 2, cliente: 'Luis Pérez', menu: 'Ejecutivo', estado: 'Pendiente' },
-  { id: 3, cliente: 'Marta Díaz', menu: 'Sin TACC', estado: 'Confirmado' },
-];
+const ListadoPage = () => {
+  const { usuario, rol, logout } = useAuth();
+  const [pedidos, setPedidos] = useState([]);
+  const [menus, setMenus] = useState([]);
+  const [filters, setFilters] = useState({ estado: '', fecha: '' });
+  const [nuevoPedido, setNuevoPedido] = useState({ menuId: '', cantidad: 1 });
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
 
-export default function ListadoPage() {
-  const [search, setSearch] = useState('');
+  const params = useMemo(
+    () => Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+    [filters]
+  );
 
-  const filteredPedidos = useMemo(() => {
-    const term = search.toLowerCase();
+  const cargarDatos = async () => {
+    setLoading(true);
+    const [pedidosResponse, menusResponse] = await Promise.all([getPedidos(params), getMenus({ activo: true })]);
+    setPedidos(pedidosResponse.data);
+    setMenus(menusResponse.data);
+    setLoading(false);
+  };
 
-    return pedidos.filter((pedido) => {
-      return [pedido.cliente, pedido.menu, pedido.estado].some((value) => value.toLowerCase().includes(term));
+  useEffect(() => {
+    cargarDatos().catch((err) => {
+      setMessage(err.response?.data?.message || 'No se pudieron cargar los datos');
+      setLoading(false);
     });
-  }, [search]);
+  }, [params]);
+
+  const handleCrearPedido = async (event) => {
+    event.preventDefault();
+    setMessage('');
+    try {
+      await createPedido({ menuId: Number(nuevoPedido.menuId), cantidad: Number(nuevoPedido.cantidad) });
+      setNuevoPedido({ menuId: '', cantidad: 1 });
+      setMessage('Pedido creado correctamente');
+      await cargarDatos();
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'No se pudo crear el pedido');
+    }
+  };
 
   return (
-    <>
-      <section className="hero-card">
+    <main className="app-shell">
+      <header className="topbar">
         <div>
-          <p className="eyebrow">Pedidos</p>
-          <h2>Listado y gestión</h2>
-          <p>Vista base para buscar pedidos, revisar estados y entrar al detalle de cada registro.</p>
+          <h1>Pedidos de viandas</h1>
+          <p>{usuario?.nombre} - {rol}</p>
         </div>
-        <div className="hero-stat">
-          <span>Registros</span>
-          <strong>{filteredPedidos.length}</strong>
-        </div>
+        <button className="secondary" onClick={logout}>Salir</button>
+      </header>
+
+      <section className="toolbar">
+        <label>
+          Estado
+          <select value={filters.estado} onChange={(e) => setFilters({ ...filters, estado: e.target.value })}>
+            <option value="">Todos</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </label>
+        <label>
+          Fecha
+          <input type="date" value={filters.fecha} onChange={(e) => setFilters({ ...filters, fecha: e.target.value })} />
+        </label>
       </section>
 
-      <div className="section-grid">
-        <Filtros value={search} onChange={setSearch} />
-        <PedidoTable pedidos={filteredPedidos} />
-      </div>
-    </>
+      {rol === 'usuario' && (
+        <section className="panel">
+          <h2>Nuevo pedido</h2>
+          <form className="inline-form" onSubmit={handleCrearPedido}>
+            <select value={nuevoPedido.menuId} onChange={(e) => setNuevoPedido({ ...nuevoPedido, menuId: e.target.value })} required>
+              <option value="">Seleccionar menu</option>
+              {menus.map((menu) => (
+                <option key={menu.id} value={menu.id}>
+                  {menu.nombre} - ${Number(menu.precio).toFixed(2)}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min="1"
+              value={nuevoPedido.cantidad}
+              onChange={(e) => setNuevoPedido({ ...nuevoPedido, cantidad: e.target.value })}
+              required
+            />
+            <button type="submit">Crear</button>
+          </form>
+        </section>
+      )}
+
+      {rol === 'admin' && (
+        <section className="panel compact">
+          <h2>Vista administrador</h2>
+          <p>Se muestran pedidos de todos los usuarios. Los usuarios comunes solo reciben sus propios pedidos desde la API.</p>
+        </section>
+      )}
+
+      {message && <p className="notice">{message}</p>}
+
+      <section className="table-panel">
+        {loading ? (
+          <p>Cargando...</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Menu</th>
+                <th>Usuario</th>
+                <th>Cantidad</th>
+                <th>Total</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {pedidos.map((pedido) => (
+                <tr key={pedido.id}>
+                  <td>{pedido.id}</td>
+                  <td>{pedido.Menu?.nombre}</td>
+                  <td>{pedido.Usuario?.nombre}</td>
+                  <td>{pedido.cantidad}</td>
+                  <td>${Number(pedido.total).toFixed(2)}</td>
+                  <td><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></td>
+                  <td>{pedido.fecha}</td>
+                  <td><Link to={`/pedidos/${pedido.id}`}>Ver</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </main>
   );
-}
+};
+
+export default ListadoPage;

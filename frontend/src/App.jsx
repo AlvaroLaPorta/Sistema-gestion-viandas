@@ -1,36 +1,21 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './components/auth/AuthContext';
-import Navbar from './components/common/Navbar';
-import ProtectedRoute from './components/common/ProtectedRoute';
-import DetallePage from './pages/DetallePage';
-import ListadoPage from './pages/ListadoPage';
+import React from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import ListadoPage from './pages/ListadoPage';
+import DetallePage from './pages/DetallePage';
+import NotFoundPage from './pages/NotFoundPage';
 
-function AppLayout() {
-  return (
-    <div className="app-shell">
-      <Navbar />
-      <main className="content-panel">
-        <Outlet />
-      </main>
-    </div>
-  );
-}
+const App = () => (
+  <Routes>
+    <Route path="/login" element={<LoginPage />} />
+    <Route element={<ProtectedRoute />}>
+      <Route path="/" element={<Navigate to="/pedidos" replace />} />
+      <Route path="/pedidos" element={<ListadoPage />} />
+      <Route path="/pedidos/:id" element={<DetallePage />} />
+    </Route>
+    <Route path="*" element={<NotFoundPage />} />
+  </Routes>
+);
 
-export default function App() {
-  return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<Navigate to="/pedidos" replace />} />
-            <Route path="/pedidos" element={<ListadoPage />} />
-            <Route path="/pedidos/:pedidoId" element={<DetallePage />} />
-            <Route path="*" element={<Navigate to="/pedidos" replace />} />
-          </Route>
-        </Route>
-      </Routes>
-    </AuthProvider>
-  );
-}
+export default App;

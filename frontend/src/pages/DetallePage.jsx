@@ -1,46 +1,75 @@
-import { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../components/auth/AuthContext';
+import { getPedido, updatePedidoEstado } from '../services/api.service';
 
-const pedidos = [
-  { id: 1, cliente: 'Ana Torres', menu: 'Vegetariano', estado: 'Confirmado', total: '$1500' },
-  { id: 2, cliente: 'Luis Pérez', menu: 'Ejecutivo', estado: 'Pendiente', total: '$1700' },
-  { id: 3, cliente: 'Marta Díaz', menu: 'Sin TACC', estado: 'Confirmado', total: '$1800' },
-];
+const DetallePage = () => {
+  const { id } = useParams();
+  const { rol } = useAuth();
+  const [pedido, setPedido] = useState(null);
+  const [error, setError] = useState('');
 
-export default function DetallePage() {
-  const { pedidoId } = useParams();
+  const cargarPedido = async () => {
+    const { data } = await getPedido(id);
+    setPedido(data);
+  };
 
-  const pedido = useMemo(() => pedidos.find((item) => String(item.id) === String(pedidoId)) || pedidos[0], [pedidoId]);
+  useEffect(() => {
+    cargarPedido().catch((err) => setError(err.response?.data?.message || 'No se pudo cargar el pedido'));
+  }, [id]);
+
+  const cambiarEstado = async (estado) => {
+    setError('');
+    try {
+      const { data } = await updatePedidoEstado(id, estado);
+      setPedido(data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'No se pudo cambiar el estado');
+    }
+  };
+
+  if (error) {
+    return (
+      <main className="app-shell">
+        <Link to="/pedidos">Volver</Link>
+        <p className="error">{error}</p>
+      </main>
+    );
+  }
+
+  if (!pedido) return <main className="app-shell"><p>Cargando...</p></main>;
 
   return (
-    <section className="surface-card">
-      <p className="eyebrow">Detalle</p>
-      <h2>Pedido #{pedido.id}</h2>
-
-      <div className="section-grid">
-        <article className="surface-card">
-          <p className="muted">Cliente</p>
-          <h3>{pedido.cliente}</h3>
-        </article>
-        <article className="surface-card">
-          <p className="muted">Menú</p>
-          <h3>{pedido.menu}</h3>
-        </article>
-        <article className="surface-card">
-          <p className="muted">Estado</p>
-          <h3>{pedido.estado}</h3>
-        </article>
-        <article className="surface-card">
-          <p className="muted">Total</p>
-          <h3>{pedido.total}</h3>
-        </article>
-      </div>
-
-      <div style={{ marginTop: '20px' }}>
-        <Link className="button secondary" to="/pedidos">
-          Volver al listado
-        </Link>
-      </div>
-    </section>
+    <main className="app-shell">
+      <Link to="/pedidos">Volver</Link>
+      <section className="detail">
+        <h1>Pedido #{pedido.id}</h1>
+        <dl>
+          <dt>Menu</dt>
+          <dd>{pedido.Menu?.nombre}</dd>
+          <dt>Descripcion</dt>
+          <dd>{pedido.Menu?.descripcion}</dd>
+          <dt>Usuario</dt>
+          <dd>{pedido.Usuario?.nombre} ({pedido.Usuario?.email})</dd>
+          <dt>Cantidad</dt>
+          <dd>{pedido.cantidad}</dd>
+          <dt>Total</dt>
+          <dd>${Number(pedido.total).toFixed(2)}</dd>
+          <dt>Estado</dt>
+          <dd><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></dd>
+          <dt>Fecha</dt>
+          <dd>{pedido.fecha}</dd>
+        </dl>
+        {rol === 'admin' && (
+          <div className="actions">
+            <button onClick={() => cambiarEstado('pendiente')}>Pendiente</button>
+            <button onClick={() => cambiarEstado('confirmado')}>Confirmar</button>
+            <button className="danger" onClick={() => cambiarEstado('cancelado')}>Cancelar</button>
+          </div>
+        )}
+      </section>
+    </main>
   );
-}
+};
+
+export default DetallePage;

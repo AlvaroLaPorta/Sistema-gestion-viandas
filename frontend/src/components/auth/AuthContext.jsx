@@ -1,27 +1,40 @@
-import { createContext, useEffect, useState } from 'react';
-import { clearToken, getToken, saveToken } from '../../services/auth.service';
+import React, { createContext, useContext, useMemo, useState } from 'react';
+import { clearSession, getToken, getUser, saveSession } from '../../services/auth.service';
+import { loginRequest } from '../../services/api.service';
 
-export const AuthContext = createContext(null);
+const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => getToken());
+export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(getToken());
+  const [usuario, setUsuario] = useState(getUser());
 
-  useEffect(() => {
-    if (token) {
-      saveToken(token);
-      return;
-    }
-
-    clearToken();
-  }, [token]);
-
-  const login = (nextToken) => {
-    setToken(nextToken);
+  const login = async (credentials) => {
+    const { data } = await loginRequest(credentials);
+    saveSession(data);
+    setToken(data.token);
+    setUsuario(data.usuario);
+    return data.usuario;
   };
 
   const logout = () => {
+    clearSession();
     setToken(null);
+    setUsuario(null);
   };
 
-  return <AuthContext.Provider value={{ token, isAuthenticated: Boolean(token), login, logout }}>{children}</AuthContext.Provider>;
-}
+  const value = useMemo(
+    () => ({
+      token,
+      usuario,
+      rol: usuario?.rol,
+      isAuthenticated: Boolean(token),
+      login,
+      logout
+    }),
+    [token, usuario]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const useAuth = () => useContext(AuthContext);

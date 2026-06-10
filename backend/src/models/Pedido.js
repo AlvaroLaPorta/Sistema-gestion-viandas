@@ -1,48 +1,35 @@
-module.exports = (sequelize, DataTypes) => {
-  return sequelize.define(
-    'Pedido',
-    {
-      menuId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      usuarioId: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      fecha: {
-        type: DataTypes.DATEONLY,
-        allowNull: false,
-      },
-      cantidad: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      turnoEntrega: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      puntoRetiroODireccion: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      total: {
-        type: DataTypes.FLOAT,
-        allowNull: false,
-      },
-      estado: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        defaultValue: 'pendiente',
-      },
-      observaciones: {
-        type: DataTypes.STRING,
-        allowNull: true,
-      },
+const { DataTypes, Model } = require('sequelize');
+const sequelize = require('../config/database');
+
+class Pedido extends Model {}
+
+Pedido.init(
+  {
+    cantidad: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: { min: 1 }
     },
-    {
-      tableName: 'pedidos',
-      timestamps: false,
+    total: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      validate: { min: 0 }
+    },
+    estado: {
+      type: DataTypes.ENUM('pendiente', 'confirmado', 'cancelado'),
+      allowNull: false,
+      defaultValue: 'pendiente'
+    },
+    fecha: {
+      type: DataTypes.DATEONLY,
+      allowNull: false
     }
-  );
-};
+  },
+  {
+    sequelize,
+    modelName: 'Pedido',
+    tableName: 'pedidos'
+  }
+);
+
+module.exports = Pedido;

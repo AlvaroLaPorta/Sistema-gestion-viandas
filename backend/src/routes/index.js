@@ -1,12 +1,11 @@
-const { Router } = require('express');
-const pedidosRoutes = require('./pedidos.routes');
+const router = require('express').Router();
+const authRoutes = require('./auth.routes');
+const menuRoutes = require('./menu.routes');
+const pedidoRoutes = require('./pedido.routes');
 
-const router = Router();
-
-router.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-router.use('/pedidos', pedidosRoutes);
+router.get('/health', (req, res) => res.json({ status: 'ok' }));
+router.use('/auth', authRoutes);
+router.use('/menus', menuRoutes);
+router.use('/pedidos', pedidoRoutes);
 
 module.exports = router;
