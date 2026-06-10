@@ -1,3 +1,6 @@
+process.env.JWT_SECRET = 'test-secret';
+process.env.DB_STORAGE = 'data/test.sqlite';
+
 const request = require('supertest');
 const app = require('../src/app');
 

@@ -2,6 +2,26 @@
 
 Este documento detalla las funcionalidades faltantes y las correcciones necesarias basándose en los requisitos del **Enunciado.pdf** y el estado actual del proyecto.
 
+## Testing ✅ (COMPLETADO)
+
+### Pruebas Implementadas (22/22 - 100%)
+- [x] **Login correcto e inválido**: Tests de autenticación con credenciales válidas e inválidas
+- [x] **Listado de pedidos con y sin filtros**: GET /api/pedidos para usuario y admin
+- [x] **Detalle de pedido existente e inexistente**: GET /api/pedidos/:id con validaciones
+- [x] **Creación válida de pedido**: POST /api/pedidos con cantidad y cupo válidos
+- [x] **Creación inválida por cantidad inválida**: Rechazo de cantidad 0, negativa o no numérica
+- [x] **Creación inválida por cupo insuficiente**: Validación de cupo diario
+- [x] **Acceso sin JWT a ruta protegida**: Middleware de autenticación en todas las rutas
+- [x] **Acceso de usuario a acción solo para admin**: Validación de roles (403 Forbidden)
+- [x] **Edición inválida**: Validación de estados y pedidos inexistentes
+- [x] **Transición de estado**: Estados válidos y cambios permitidos
+
+**Documentación**: Ver [backend/TESTING.md](backend/TESTING.md) para detalles completos.
+
+**Ejecución**: `npm test` (22 tests, 100% pasando)
+
+---
+
 ## Backend ⚙️
 
 ### Por Codear (Funcionalidades Faltantes)
