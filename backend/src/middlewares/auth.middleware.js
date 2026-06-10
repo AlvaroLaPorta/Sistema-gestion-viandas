@@ -9,7 +9,7 @@ const extractJwt = (req, res, next) => {
 
   try {
     const token = authHeader.replace('Bearer ', '');
-    req.usuario = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret');
+    req.usuario = jwt.verify(token, process.env.JWT_SECRET);
     return next();
   } catch (error) {
     return next(new AppError('Token invalido o expirado', 401));

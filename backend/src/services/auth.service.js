@@ -9,14 +9,18 @@ const login = async ({ email, password }) => {
   }
 
   const usuario = await usuarioRepository.findByEmail(email);
-  const passwordOk = await bcrypt.compare(password, usuario.passwordHash);
-  if (!usuario || !passwordOk) {
+  if (!usuario ) {
     throw new AppError('Credenciales invalidas', 401);
+  }
+
+  const passwordOk = await bcrypt.compare(password, usuario.passwordHash);
+  if (!passwordOk) {
+       throw new AppError('Credenciales invalidas', 401);
   }
 
   const token = jwt.sign(
     { id: usuario.id, rol: usuario.rol, email: usuario.email },
-    process.env.JWT_SECRET || 'dev-secret',
+    process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
   );
 
