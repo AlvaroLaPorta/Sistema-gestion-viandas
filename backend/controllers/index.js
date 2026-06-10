@@ -1,3 +1,1 @@
-module.exports = {
-  pedidosController: require('./pedidosController'),
-};
+module.exports = require('../src/controllers');

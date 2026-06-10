@@ -1,3 +1,1 @@
-module.exports = {
-  calcularCuposDiarios: require('./cuposService').calcularCuposDiarios,
-};
+module.exports = require('../src/services');
