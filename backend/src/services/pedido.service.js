@@ -35,6 +35,26 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
       throw new AppError('Menu no disponible', 404);
     }
 
+    // ── Validación de fecha ──────────────────────────────────────
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const fechaMenu = new Date(menu.fecha + 'T00:00:00');
+    fechaMenu.setHours(0, 0, 0, 0);
+
+    if (fechaMenu < hoy) {
+      throw new AppError('No se pueden crear pedidos para menús con fecha pasada', 400);
+    }
+
+    // Hora límite: 12:00 del día anterior al menú
+    const fechaLimite = new Date(fechaMenu);
+    fechaLimite.setDate(fechaLimite.getDate() - 1);
+    fechaLimite.setHours(12, 0, 0, 0);
+
+    if (new Date() > fechaLimite) {
+      throw new AppError('El plazo para pedir este menú ha vencido (límite: 12:00 del día anterior)', 400);
+    }
+    // ─────────────────────────────────────────────────────────────
+
     const reservados = await pedidoRepository.sumCantidadReservada(menu.id, { transaction });
     if (Number(menu.cupoDiario) < reservados + cantidadNumerica) {
       throw new AppError('Cupo diario insuficiente para crear el pedido', 409);
@@ -48,7 +68,7 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
         cantidad: cantidadNumerica,
         total,
         estado: 'pendiente',
-        fecha: menu.fecha
+        fecha: menu.fecha  // La fecha del pedido es la fecha del menú
       },
       { transaction }
     );
@@ -58,7 +78,7 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
         pedidoId: pedido.id,
         usuarioId,
         accion: 'CREACION',
-        detalle: `Pedido creado por ${cantidadNumerica} vianda(s). Total calculado: ${total.toFixed(2)}`,
+        detalle: `Pedido creado por ${cantidadNumerica} vianda(s) para ${menu.fecha}. Total: ${total.toFixed(2)}`,
         fechaCambio: new Date()
       },
       { transaction }
@@ -67,6 +87,7 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
     return pedidoRepository.findById(pedido.id, { transaction });
   });
 };
+
 
 const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
   if (!estadosValidos.includes(estado)) {

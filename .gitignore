@@ -2,7 +2,7 @@
 node_modules/
 dist/
 .vscode/
-
+package-lock.json
 # Logs
 *.log
 npm-debug.log*

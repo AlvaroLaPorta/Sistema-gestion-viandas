@@ -29,8 +29,11 @@ const ListadoPage = () => {
     if (rol === 'admin') requests.push(getUsuarios());
 
     const [pedidosRes, menusRes, usuariosRes] = await Promise.all(requests);
-    setPedidos(pedidosRes.data);
-    setMenus(menusRes.data);
+    // El backend ahora devuelve { data, total, ... } para ambos endpoints
+    const pedidosData = pedidosRes.data;
+    setPedidos(Array.isArray(pedidosData) ? pedidosData : (pedidosData.data ?? []));
+    const menusData = menusRes.data;
+    setMenus(Array.isArray(menusData) ? menusData : (menusData.data ?? []));
     if (usuariosRes) setUsuarios(usuariosRes.data);
     setLoading(false);
   };

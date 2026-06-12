@@ -283,13 +283,16 @@ const MenusDashboard = () => {
     setLoading(true);
     try {
       const { data } = await getMenus();
-      setMenus(Array.isArray(data) ? data : []);
+      // Soporte tanto para array directo como para respuesta paginada { data: [...] }
+      const lista = Array.isArray(data) ? data : (data.data ?? []);
+      setMenus(lista);
     } catch {
       showToast('No se pudieron cargar los menús', 'error');
     } finally {
       setLoading(false);
     }
   }, []);
+
 
   useEffect(() => { cargarMenus(); }, [cargarMenus]);
 

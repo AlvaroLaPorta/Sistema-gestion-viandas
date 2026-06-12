@@ -22,13 +22,23 @@ const findById = (id, options = {}) => Pedido.findByPk(id, { include: includeCon
 
 
 const findAll = (filters = {}) => {
+  const { limit, offset, ...rest } = filters;
   const where = {};
-  if (filters.usuarioId) where.usuarioId = filters.usuarioId;
-  if (filters.estado) where.estado = filters.estado;
-  if (filters.menuId) where.menuId = filters.menuId;
-  if (filters.fecha) where.fecha = filters.fecha;
+  if (rest.usuarioId) where.usuarioId = rest.usuarioId;
+  if (rest.estado)    where.estado    = rest.estado;
+  if (rest.menuId)    where.menuId    = rest.menuId;
+  if (rest.fecha)     where.fecha     = rest.fecha;
 
-  return Pedido.findAll({ where, include, order: [['createdAt', 'DESC']] });
+  const validLimit  = Math.min(parseInt(limit)  || 10,  100);
+  const validOffset = Math.max(parseInt(offset) || 0,   0);
+
+  return Pedido.findAndCountAll({
+    where,
+    include,
+    order: [['createdAt', 'DESC']],
+    limit:  validLimit,
+    offset: validOffset,
+  });
 };
 
 const sumCantidadReservada = async (menuId, options = {}) => {

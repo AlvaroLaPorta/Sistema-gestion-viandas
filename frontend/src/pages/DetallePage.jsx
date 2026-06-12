@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/auth/AuthContext';
 import { getPedido, updatePedidoEstado } from '../services/api.service';
 import { SkeletonDetalle, SkeletonHistorial } from '../components/common/Skeleton';
@@ -23,11 +23,13 @@ const formatFecha = (iso) => {
 
 const DetallePage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { rol } = useAuth();
   const [pedido, setPedido] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cambiando, setCambiando] = useState(false);
   const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
 
   const cargarPedido = async () => {
     setLoading(true);
@@ -47,8 +49,9 @@ const DetallePage = () => {
     setError('');
     setCambiando(true);
     try {
-      const { data } = await updatePedidoEstado(id, estado);
-      setPedido(data);
+      await updatePedidoEstado(id, estado);
+      setToast('Estado actualizado correctamente');
+      setTimeout(() => navigate('/pedidos'), 1200);
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo cambiar el estado');
     } finally {
@@ -68,8 +71,9 @@ const DetallePage = () => {
   const historiales = pedido?.Historials || pedido?.Historiales || [];
 
   return (
-    <main className="app-shell">
-      <Link to="/pedidos">← Volver a pedidos</Link>
+    <>  
+      <main className="app-shell">
+        <Link to="/pedidos">← Volver a pedidos</Link>
 
       {/* ── Tarjeta de detalle ── */}
       <section className="detail" style={{ marginTop: '16px' }}>
@@ -167,6 +171,23 @@ const DetallePage = () => {
         )}
       </section>
     </main>
+
+    {/* ── Toast ── */}
+    {toast && (
+      <div style={{
+        position: 'fixed', bottom: '28px', right: '28px',
+        background: '#166534', color: '#fff',
+        padding: '14px 20px', borderRadius: '10px',
+        fontWeight: 600, fontSize: '14px',
+        boxShadow: '0 8px 30px rgba(0,0,0,0.15)',
+        borderLeft: '4px solid #4ade80',
+        animation: 'md-toast-in 0.25s ease',
+        zIndex: 2000,
+      }}>
+        ✅ {toast}
+      </div>
+    )}
+  </>
   );
 };
 

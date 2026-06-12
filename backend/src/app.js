@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const routes = require('./routes');
 const errorMiddleware = require('./middlewares/error.middleware');
+const { setupHistorialHooks } = require('./middleware/historialAuto.middleware');
 
 const app = express();
 
@@ -14,6 +15,9 @@ if (!process.env.JWT_SECRET) {
 
 app.use(cors());
 app.use(express.json());
+
+// Registrar hooks de auditoría automática
+setupHistorialHooks();
 
 app.use('/api', routes);
 
