@@ -1,14 +1,25 @@
 const { Op } = require('sequelize');
-const { Pedido, Menu, Usuario } = require('../models');
+const { Pedido, Menu, Usuario, Historial } = require('../models');
 
 const include = [
   { model: Menu },
   { model: Usuario, attributes: ['id', 'nombre', 'email', 'rol'] }
 ];
 
+const includeConHistorial = [
+  { model: Menu },
+  { model: Usuario, attributes: ['id', 'nombre', 'email', 'rol'] },
+  {
+    model: Historial,
+    include: [{ model: Usuario, attributes: ['id', 'nombre', 'email'] }],
+    order: [['createdAt', 'ASC']]
+  }
+];
+
 const create = (data, options = {}) => Pedido.create(data, options);
 
-const findById = (id, options = {}) => Pedido.findByPk(id, { include, ...options });
+const findById = (id, options = {}) => Pedido.findByPk(id, { include: includeConHistorial, ...options });
+
 
 const findAll = (filters = {}) => {
   const where = {};

@@ -40,12 +40,12 @@ Este documento detalla las funcionalidades faltantes y las correcciones necesari
 ## Frontend 🎨
 
 ### Por Codear (Funcionalidades Faltantes)
-- [ ] **Dashboard de Administración de Menús**: Falta una interfaz para que el administrador pueda cargar nuevos menús, editar los existentes o desactivarlos.
-- [ ] **Visualización del Historial**: En la página de detalle del pedido (`DetallePage.jsx`), no se muestra la lista de cambios realizados (quién cambió el estado y cuándo), lo cual es un requisito de auditoría del enunciado.
-- [ ] **Filtros Avanzados**:
-    - [ ] Filtro por **Usuario** (para el Admin).
-    - [ ] Filtro por **Menú** específico.
-- [ ] **Feedback de Carga (Skeletons)**: Mejorar la experiencia de usuario durante el `loading` de las tablas y detalles.
+- [x] **Dashboard de Administración de Menús**: Interfaz completa para que el administrador pueda cargar nuevos menús, editar los existentes, activar/desactivar o eliminarlos. Ruta: `/admin/menus` (solo accesible para `rol === 'admin'`).
+- [x] **Visualización del Historial**: `DetallePage.jsx` muestra una línea de tiempo vertical con todos los cambios del pedido (acción, detalle, quién lo hizo y cuándo). El backend ahora incluye los `Historiales` con su `Usuario` en el endpoint `GET /pedidos/:id`.
+- [x] **Filtros Avanzados**:
+    - [x] Filtro por **Usuario** (para el Admin): dropdown con todos los usuarios, solo visible para rol admin. Requiere nuevo endpoint `GET /api/usuarios`.
+    - [x] Filtro por **Menú** específico: dropdown con todos los menús (activos e inactivos), solo visible para rol admin.
+- [x] **Feedback de Carga (Skeletons)**: Mejorar la experiencia de usuario durante el `loading` de las tablas y detalles.
 
 ### Por Corregir (Mejoras y Bugs)
 - [ ] **Validación en Formularios**: Agregar validaciones en el frontend (ej: no permitir enviar pedidos con cantidad 0 o menú vacío antes de disparar la petición).

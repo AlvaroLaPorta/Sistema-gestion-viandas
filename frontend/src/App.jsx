@@ -1,9 +1,11 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import AdminRoute from './components/auth/AdminRoute';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import ListadoPage from './pages/ListadoPage';
 import DetallePage from './pages/DetallePage';
+import MenusDashboard from './pages/MenusDashboard';
 import NotFoundPage from './pages/NotFoundPage';
 
 const App = () => (
@@ -13,6 +15,9 @@ const App = () => (
       <Route path="/" element={<Navigate to="/pedidos" replace />} />
       <Route path="/pedidos" element={<ListadoPage />} />
       <Route path="/pedidos/:id" element={<DetallePage />} />
+    </Route>
+    <Route element={<AdminRoute />}>
+      <Route path="/admin/menus" element={<MenusDashboard />} />
     </Route>
     <Route path="*" element={<NotFoundPage />} />
   </Routes>

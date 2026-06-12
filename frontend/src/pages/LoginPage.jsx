@@ -23,7 +23,7 @@ const LoginPage = () => {
       await login(form);
       navigate('/pedidos');
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo iniciar sesion');
+      setError(err.response?.data?.message || 'Credenciales incorrectas');
     } finally {
       setLoading(false);
     }
@@ -31,21 +31,44 @@ const LoginPage = () => {
 
   return (
     <main className="auth-page">
-      <section className="login-panel">
+      <section className="login-panel content-loaded">
+        <div className="login-logo" aria-hidden="true">🍱</div>
         <h1>TP Viandas</h1>
+        <p className="login-subtitle">Sistema de gestión de pedidos</p>
         <form onSubmit={handleSubmit} className="form">
           <label>
             Email
-            <input name="email" type="email" value={form.email} onChange={handleChange} required />
+            <input
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={handleChange}
+              required
+              autoComplete="email"
+            />
           </label>
           <label>
-            Password
-            <input name="password" type="password" value={form.password} onChange={handleChange} required />
+            Contraseña
+            <input
+              name="password"
+              type="password"
+              value={form.password}
+              onChange={handleChange}
+              required
+              autoComplete="current-password"
+            />
           </label>
           {error && <p className="error">{error}</p>}
-          <button type="submit" disabled={loading}>{loading ? 'Ingresando...' : 'Ingresar'}</button>
+          <button type="submit" disabled={loading}>
+            {loading
+              ? <span className="btn-spinner">Ingresando…</span>
+              : 'Ingresar'}
+          </button>
         </form>
-        <p className="hint">admin@viandas.com / admin123 | ana@viandas.com / usuario123</p>
+        <div className="login-hint">
+          <p><strong>Admin:</strong> admin@viandas.com / admin123</p>
+          <p><strong>Usuario:</strong> ana@viandas.com / usuario123</p>
+        </div>
       </section>
     </main>
   );
