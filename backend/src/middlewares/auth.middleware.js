@@ -1,19 +1,20 @@
 const jwt = require('jsonwebtoken');
-const AppError = require('../utils/AppError');
 
-const extractJwt = (req, res, next) => {
+function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next(new AppError('Token requerido', 401));
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ message: 'Token no proporcionado' });
   }
 
-  try {
-    const token = authHeader.replace('Bearer ', '');
-    req.usuario = jwt.verify(token, process.env.JWT_SECRET);
-    return next();
-  } catch (error) {
-    return next(new AppError('Token invalido o expirado', 401));
-  }
-};
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) {
+      return res.status(403).json({ message: 'Token inválido o expirado' });
+    }
+    req.user = decoded; // { id, rol, email }
+    next();
+  });
+}
 
-module.exports = extractJwt;
+module.exports = authenticateToken;

@@ -98,7 +98,7 @@ const login = async (email) => {
     .send({ email, password: 'password123' })
     .expect(200);
 
-  return response.body.token;
+  return response.body.accessToken;
 };
 
 /** Helper: extrae el array de pedidos independientemente de si hay paginación o no */
@@ -127,7 +127,7 @@ describe('Auth', () => {
       .send({ email: 'admin@test.com', password: 'password123' })
       .expect(200);
 
-    expect(response.body.token).toBeTruthy();
+    expect(response.body.accessToken).toBeTruthy();
     expect(response.body.usuario.rol).toBe('admin');
   });
 
