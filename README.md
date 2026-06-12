@@ -1,58 +1,55 @@
-# TP Integrador
+# TP Viandas 2026
 
-Repositorio base para el proyecto parcial con backend en Express + Sequelize y frontend en React + Vite.
-
-## Estructura
-
-- `backend/`: API, modelos, middlewares, scripts y pruebas.
-- `frontend/`: interfaz en React con páginas, componentes y servicios HTTP.
+Sistema full stack de gestion de viandas con backend Node.js/Express, Sequelize/SQLite y frontend React/Vite.
 
 ## Backend
 
-- `backend/app.js`: configura Express, rutas y manejo de errores.
-- `backend/db.js`: configuración de Sequelize con SQLite.
-- `backend/routes/`: enrutadores de la API.
-- `backend/controllers/`: controladores de cada recurso.
-- `backend/services/`: reglas de negocio reutilizables.
-- `backend/models/`: modelos de Sequelize.
-- `backend/middlewares/`: autenticación, validaciones y errores.
-- `backend/tests/`: pruebas automatizadas.
-- `backend/scripts/`: inicialización y seed de la base.
+```bash
+cd backend
+npm install
+npm run seed
+npm run dev
+```
+
+La API queda disponible en `http://localhost:3001/api`.
+
+El archivo SQLite persistente se crea en `backend/data/db.sqlite` al ejecutar `npm run seed` o al iniciar el servidor.
+
+Usuarios cargados por seed:
+
+- `admin@viandas.com` / `admin123` rol `admin`
+- `ana@viandas.com` / `usuario123` rol `usuario`
+- `bruno@viandas.com` / `usuario123` rol `usuario`
+
+Pruebas:
+
+```bash
+cd backend
+npm test
+```
+
+Endpoints principales:
+
+- `POST /api/auth/login`
+- `GET /api/menus`
+- `POST /api/menus` requiere rol `admin`
+- `GET /api/pedidos`
+- `GET /api/pedidos/:id`
+- `POST /api/pedidos`
+- `PATCH /api/pedidos/:id/estado` requiere rol `admin`
 
 ## Frontend
 
-- `frontend/index.html`: punto de entrada HTML.
-- `frontend/src/App.jsx`: layout principal y rutas.
-- `frontend/src/pages/`: pantallas principales.
-- `frontend/src/components/`: componentes visuales reutilizables.
-- `frontend/src/services/`: cliente HTTP y servicios por recurso.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Arranque
+La app queda disponible en `http://localhost:5173`.
 
-1. Instalar dependencias dentro de cada carpeta:
+Si la API corre en otra URL, crear `.env` en `frontend`:
 
-	```bash
-	cd backend
-	npm install
-	cd ../frontend
-	npm install
-	```
-
-2. Levantar el backend:
-
-	```bash
-	cd backend
-	npm run dev
-	```
-
-3. Levantar el frontend:
-
-	```bash
-	cd frontend
-	npm run dev
-	```
-
-## Variables de entorno
-
-- `backend/.env`: `PORT`, `SQLITE_STORAGE`.
-- `frontend/.env`: `VITE_API_URL`.
+```bash
+VITE_API_URL=http://localhost:3001/api
+```
