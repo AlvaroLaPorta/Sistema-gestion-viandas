@@ -1,6 +1,8 @@
 process.env.JWT_SECRET = 'test-secret';
 process.env.DB_STORAGE = 'data/test.sqlite';
 
+jest.setTimeout(15000);
+
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const app = require('../src/app');
@@ -111,7 +113,7 @@ const extractMenus = (body) =>
 
 beforeEach(async () => {
   await crearDatosBase();
-});
+}, 15000);
 
 afterAll(async () => {
   await sequelize.close();

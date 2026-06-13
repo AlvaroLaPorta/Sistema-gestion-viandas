@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
 import { useAuth } from '../components/auth/AuthContext';
 import { createPedido, getMenus, getPedidos, getUsuarios } from '../services/api.service';
 import { SkeletonTabla, SkeletonNuevoPedido } from '../components/common/Skeleton';
@@ -12,9 +13,11 @@ const ListadoPage = () => {
   const [menus, setMenus] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [filters, setFilters] = useState(FILTERS_INIT);
-  const [nuevoPedido, setNuevoPedido] = useState({ menuId: '', cantidad: 1 });
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const { register: registerPedido, handleSubmit: handleSubmitPedido, formState: { errors: errorsPedido }, reset: resetPedido } = useForm({
+    defaultValues: { menuId: '', cantidad: 1 }
+  });
 
   const params = useMemo(
     () => Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
@@ -29,7 +32,6 @@ const ListadoPage = () => {
     if (rol === 'admin') requests.push(getUsuarios());
 
     const [pedidosRes, menusRes, usuariosRes] = await Promise.all(requests);
-    // El backend ahora devuelve { data, total, ... } para ambos endpoints
     const pedidosData = pedidosRes.data;
     setPedidos(Array.isArray(pedidosData) ? pedidosData : (pedidosData.data ?? []));
     const menusData = menusRes.data;
@@ -45,12 +47,11 @@ const ListadoPage = () => {
     });
   }, [params]);
 
-  const handleCrearPedido = async (event) => {
-    event.preventDefault();
+  const handleCrearPedido = async (data) => {
     setMessage('');
     try {
-      await createPedido({ menuId: Number(nuevoPedido.menuId), cantidad: Number(nuevoPedido.cantidad) });
-      setNuevoPedido({ menuId: '', cantidad: 1 });
+      await createPedido({ menuId: Number(data.menuId), cantidad: Number(data.cantidad) });
+      resetPedido();
       setMessage('Pedido creado correctamente');
       await cargarDatos();
     } catch (err) {
@@ -59,10 +60,7 @@ const ListadoPage = () => {
   };
 
   const limpiarFiltros = () => setFilters(FILTERS_INIT);
-
   const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }));
-
-  // Menús activos para el selector de nuevo pedido
   const menusActivos = menus.filter((m) => m.activo);
 
   return (
@@ -82,9 +80,7 @@ const ListadoPage = () => {
         </div>
       </header>
 
-      {/* ── Filtros ── */}
       <section className="toolbar filters-bar">
-        {/* Filtros comunes */}
         <label>
           Estado
           <select id="filtro-estado" value={filters.estado} onChange={(e) => setFilter('estado', e.target.value)}>
@@ -105,7 +101,6 @@ const ListadoPage = () => {
           />
         </label>
 
-        {/* Filtros avanzados — solo admin */}
         {rol === 'admin' && (
           <>
             <label className="filter-advanced">
@@ -144,7 +139,6 @@ const ListadoPage = () => {
           </>
         )}
 
-        {/* Botón limpiar */}
         {hayFiltrosActivos && (
           <button
             id="btn-limpiar-filtros"
@@ -157,40 +151,43 @@ const ListadoPage = () => {
         )}
       </section>
 
-      {/* ── Panel usuario: nuevo pedido ── */}
       {rol === 'usuario' && (
         <section className="panel">
-          {loading ? <SkeletonNuevoPedido /> : (
-          <div className="content-loaded">
-          <h2>Nuevo pedido</h2>
-          <form className="inline-form" onSubmit={handleCrearPedido}>
-            <select
-              value={nuevoPedido.menuId}
-              onChange={(e) => setNuevoPedido({ ...nuevoPedido, menuId: e.target.value })}
-              required
-            >
-              <option value="">Seleccionar menú</option>
-              {menusActivos.map((menu) => (
-                <option key={menu.id} value={menu.id}>
-                  {menu.nombre} — ${Number(menu.precio).toFixed(2)}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min="1"
-              value={nuevoPedido.cantidad}
-              onChange={(e) => setNuevoPedido({ ...nuevoPedido, cantidad: e.target.value })}
-              required
-            />
-            <button type="submit">Crear</button>
-          </form>
-          </div>
+          {loading ? (
+            <SkeletonNuevoPedido />
+          ) : (
+            <div className="content-loaded">
+              <h2>Nuevo pedido</h2>
+              <form className="inline-form" onSubmit={handleSubmitPedido(handleCrearPedido)}>
+                <div>
+                  <select {...registerPedido('menuId', { required: 'Debe seleccionar un menú' })}>
+                    <option value="">Seleccionar menú</option>
+                    {menusActivos.map((menu) => (
+                      <option key={menu.id} value={menu.id}>
+                        {menu.nombre} — ${Number(menu.precio).toFixed(2)}
+                      </option>
+                    ))}
+                  </select>
+                  {errorsPedido.menuId && <span className="error-text">{errorsPedido.menuId.message}</span>}
+                </div>
+                <div>
+                  <input
+                    type="number"
+                    {...registerPedido('cantidad', {
+                      required: 'La cantidad es requerida',
+                      min: { value: 1, message: 'La cantidad debe ser mayor a 0' },
+                      valueAsNumber: true
+                    })}
+                  />
+                  {errorsPedido.cantidad && <span className="error-text">{errorsPedido.cantidad.message}</span>}
+                </div>
+                <button type="submit" disabled={Object.keys(errorsPedido).length > 0}>Crear</button>
+              </form>
+            </div>
           )}
         </section>
       )}
 
-      {/* ── Panel admin: resumen de filtros activos ── */}
       {rol === 'admin' && hayFiltrosActivos && (
         <section className="panel compact filtros-activos-panel">
           <p className="filtros-activos-label">
@@ -214,7 +211,6 @@ const ListadoPage = () => {
 
       {message && <p className="notice">{message}</p>}
 
-      {/* ── Tabla ── */}
       <section className="table-panel">
         {loading ? (
           <SkeletonTabla filas={7} cols={8} />
@@ -258,4 +254,3 @@ const ListadoPage = () => {
 };
 
 export default ListadoPage;
-

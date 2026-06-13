@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const routes = require('./routes');
 const errorMiddleware = require('./middlewares/error.middleware');
-const { setupHistorialHooks } = require('./middleware/historialAuto.middleware');
+const { setupHistorialHooks } = require('./middlewares/historialAuto.middleware');
 
 const app = express();
 
