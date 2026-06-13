@@ -1,0 +1,15 @@
+Persistencia
+Decisión: SQLite (data/database.sqlite) con Sequelize ORM.
+Por qué: portable y simple para la etapa inicial; mantiene integridad relacional; Sequelize facilita abstracción y futura migración a PostgreSQL; permite desarrollo rápido y pruebas locales.
+
+Estructura (essentials)
+Frontend: src/ (components/, pages/, services/ [api.service, auth.service], hooks/, styles.css), vite.config.js, package.json.
+Backend: src/server.js, app.js, routes/, controllers/, services/, repositories/, models/, middlewares/, utils/, scripts/, data/, tests/, package.json.
+
+
+División de responsabilidades del grupo
+Frontend dev: UI, AuthContext, consumo de servicios, manejo de sesión.
+Backend dev: rutas, controladores, servicios de negocio, auth (JWT/refresh), middlewares.
+Infra/DB: backups, migraciones, configuración .env, despliegue DB.
+QA: pruebas unitarias/integración, validar endpoints.
+DevOps: CI/CD, HTTPS, seguridad, health checks.
