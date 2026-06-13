@@ -22,20 +22,33 @@ const findById = (id, options = {}) => Pedido.findByPk(id, { include: includeCon
 
 
 const findAll = (filters = {}) => {
-  const { limit, offset, ...rest } = filters;
+  const { limit, offset, page, sortBy, order, ...rest } = filters;
   const where = {};
   if (rest.usuarioId) where.usuarioId = rest.usuarioId;
   if (rest.estado)    where.estado    = rest.estado;
   if (rest.menuId)    where.menuId    = rest.menuId;
   if (rest.fecha)     where.fecha     = rest.fecha;
 
+  const menuWhere = {};
+  if (rest.tipo) menuWhere.tipo = rest.tipo;
+
   const validLimit  = Math.min(parseInt(limit)  || 10,  100);
-  const validOffset = Math.max(parseInt(offset) || 0,   0);
+  let validOffset = Math.max(parseInt(offset) || 0,   0);
+  
+  if (page) {
+    validOffset = (Math.max(parseInt(page), 1) - 1) * validLimit;
+  }
+
+  const sortColumn = sortBy || 'createdAt';
+  const sortOrder = (order || 'DESC').toUpperCase();
 
   return Pedido.findAndCountAll({
     where,
-    include,
-    order: [['createdAt', 'DESC']],
+    include: [
+      { model: Menu, where: Object.keys(menuWhere).length > 0 ? menuWhere : undefined },
+      { model: Usuario, attributes: ['id', 'nombre', 'email', 'rol'] }
+    ],
+    order: [[sortColumn, sortOrder]],
     limit:  validLimit,
     offset: validOffset,
   });

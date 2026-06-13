@@ -18,12 +18,12 @@ const seed = async () => {
   ]);
 
   const menus = await Menu.bulkCreate([
-    { nombre: 'Milanesa con pure', descripcion: 'Milanesa al horno con pure mixto', precio: 4500, cupoDiario: 20, fecha: '2026-06-11' },
-    { nombre: 'Tarta integral', descripcion: 'Tarta de verduras con ensalada', precio: 3800, cupoDiario: 18, fecha: '2026-06-11' },
-    { nombre: 'Pollo grillado', descripcion: 'Pollo con arroz y vegetales', precio: 4300, cupoDiario: 22, fecha: '2026-06-12' },
-    { nombre: 'Pastas caseras', descripcion: 'Fideos con salsa fileto', precio: 4100, cupoDiario: 16, fecha: '2026-06-12' },
-    { nombre: 'Ensalada proteica', descripcion: 'Base verde, huevo, pollo y legumbres', precio: 3900, cupoDiario: 14, fecha: '2026-06-13' },
-    { nombre: 'Wok vegetariano', descripcion: 'Vegetales salteados con arroz yamani', precio: 4000, cupoDiario: 15, fecha: '2026-06-13' }
+    { nombre: 'Milanesa con pure', descripcion: 'Milanesa al horno con pure mixto', precio: 4500, cupoDiario: 20, fecha: '2026-06-11', tipo: 'Normal' },
+    { nombre: 'Tarta integral', descripcion: 'Tarta de verduras con ensalada', precio: 3800, cupoDiario: 18, fecha: '2026-06-11', tipo: 'Vegetariano' },
+    { nombre: 'Pollo grillado', descripcion: 'Pollo con arroz y vegetales', precio: 4300, cupoDiario: 22, fecha: '2026-06-12', tipo: 'Normal' },
+    { nombre: 'Pastas caseras', descripcion: 'Fideos con salsa fileto', precio: 4100, cupoDiario: 16, fecha: '2026-06-12', tipo: 'Normal' },
+    { nombre: 'Ensalada proteica', descripcion: 'Base verde, huevo, pollo y legumbres', precio: 3900, cupoDiario: 14, fecha: '2026-06-13', tipo: 'Sin TACC' },
+    { nombre: 'Wok vegetariano', descripcion: 'Vegetales salteados con arroz yamani', precio: 4000, cupoDiario: 15, fecha: '2026-06-13', tipo: 'Vegetariano' }
   ]);
 
   const pedidosData = [

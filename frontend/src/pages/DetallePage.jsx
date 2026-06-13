@@ -195,29 +195,40 @@ const DetallePage = () => {
               </dl>
             )}
 
-            {rol === 'admin' && !editando && (
+            {/* ── Acciones según rol ── */}
+            {!editando && (
               <div className="actions" style={{ marginTop: '18px' }}>
-                <button
-                  className={cambiando ? 'btn-estado-changing' : ''}
-                  onClick={() => cambiarEstado('pendiente')}
-                  disabled={cambiando}
-                >
-                  {cambiando ? <span className="btn-spinner">Aplicando</span> : 'Pendiente'}
-                </button>
-                <button
-                  className={cambiando ? 'btn-estado-changing' : ''}
-                  onClick={() => cambiarEstado('confirmado')}
-                  disabled={cambiando}
-                >
-                  {cambiando ? <span className="btn-spinner">Aplicando</span> : 'Confirmar'}
-                </button>
-                <button
-                  className={`danger${cambiando ? ' btn-estado-changing' : ''}`}
-                  onClick={() => cambiarEstado('cancelado')}
-                  disabled={cambiando}
-                >
-                  {cambiando ? <span className="btn-spinner">Aplicando</span> : 'Cancelar'}
-                </button>
+                {rol === 'admin' ? (
+                  <>
+                    {pedido.estado === 'pendiente' && (
+                      <button className={cambiando ? 'btn-estado-changing' : ''} onClick={() => cambiarEstado('confirmado')} disabled={cambiando}>
+                        {cambiando ? <span className="btn-spinner">Aplicando</span> : '✅ Confirmar'}
+                      </button>
+                    )}
+                    {pedido.estado === 'confirmado' && (
+                      <button className={cambiando ? 'btn-estado-changing' : ''} onClick={() => cambiarEstado('entregado')} disabled={cambiando}>
+                        {cambiando ? <span className="btn-spinner">Aplicando</span> : '📦 Entregado'}
+                      </button>
+                    )}
+                    {pedido.estado === 'cancelado' && (
+                      <button className={cambiando ? 'btn-estado-changing' : ''} onClick={() => cambiarEstado('pendiente')} disabled={cambiando}>
+                        {cambiando ? <span className="btn-spinner">Aplicando</span> : '🔄 Reactivar'}
+                      </button>
+                    )}
+                    {pedido.estado !== 'entregado' && pedido.estado !== 'cancelado' && (
+                      <button className={`danger${cambiando ? ' btn-estado-changing' : ''}`} onClick={() => cambiarEstado('cancelado')} disabled={cambiando}>
+                        {cambiando ? <span className="btn-spinner">Aplicando</span> : '🚫 Cancelar'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  /* Rol Usuario */
+                  (pedido.estado === 'pendiente' || pedido.estado === 'confirmado') && (
+                    <button className={`danger${cambiando ? ' btn-estado-changing' : ''}`} onClick={() => cambiarEstado('cancelado')} disabled={cambiando}>
+                      {cambiando ? <span className="btn-spinner">Aplicando</span> : '🚫 Cancelar Mi Pedido'}
+                    </button>
+                  )
+                )}
               </div>
             )}
           </div>

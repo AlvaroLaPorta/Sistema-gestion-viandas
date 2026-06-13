@@ -17,6 +17,7 @@ export const loginRequest = (credentials) => api.post('/autenticacion/iniciar-se
 export const registerRequest = (userData) => api.post('/autenticacion/registrar-usuario', userData);
 export const getMenus = (params = {}) => api.get('/catalogo-de-viandas/listar-menus', { params });
 export const getUsuarios = () => api.get('/usuarios-del-sistema');
+export const getResumen = () => api.get('/pedidos-de-viandas/resumen-administrativo');
 export const getPedidos = (params = {}) => api.get('/pedidos-de-viandas/listar-pedidos', { params });
 export const getPedido = (id) => api.get(`/pedidos-de-viandas/detalle-pedido/${id}`);
 export const createPedido = (data) => api.post('/pedidos-de-viandas/crear-nuevo-pedido', data);

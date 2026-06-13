@@ -5,7 +5,7 @@ import { useAuth } from '../components/auth/AuthContext';
 import { createPedido, getMenus, getPedidos, getUsuarios } from '../services/api.service';
 import { SkeletonTabla, SkeletonNuevoPedido } from '../components/common/Skeleton';
 
-const FILTERS_INIT = { estado: '', fecha: '', usuarioId: '', menuId: '' };
+const FILTERS_INIT = { estado: '', fecha: '', usuarioId: '', menuId: '', tipo: '', sortBy: 'createdAt', order: 'DESC', page: 1 };
 
 const ListadoPage = () => {
   const { usuario, rol, logout } = useAuth();
@@ -13,6 +13,7 @@ const ListadoPage = () => {
   const [menus, setMenus] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [filters, setFilters] = useState(FILTERS_INIT);
+  const [total, setTotal] = useState(0);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const { register: registerPedido, handleSubmit: handleSubmitPedido, formState: { errors: errorsPedido }, reset: resetPedido } = useForm({
@@ -24,7 +25,7 @@ const ListadoPage = () => {
     [filters]
   );
 
-  const hayFiltrosActivos = Object.values(filters).some(Boolean);
+  const hayFiltrosActivos = Object.entries(filters).some(([k, v]) => v && k !== 'sortBy' && k !== 'order' && k !== 'page');
 
   const cargarDatos = async () => {
     setLoading(true);
@@ -34,6 +35,7 @@ const ListadoPage = () => {
     const [pedidosRes, menusRes, usuariosRes] = await Promise.all(requests);
     const pedidosData = pedidosRes.data;
     setPedidos(Array.isArray(pedidosData) ? pedidosData : (pedidosData.data ?? []));
+    setTotal(pedidosData.total || 0);
     const menusData = menusRes.data;
     setMenus(Array.isArray(menusData) ? menusData : (menusData.data ?? []));
     if (usuariosRes) setUsuarios(usuariosRes.data);
@@ -66,11 +68,14 @@ const ListadoPage = () => {
   };
 
   const limpiarFiltros = () => setFilters(FILTERS_INIT);
-  const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }));
+  const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value, page: key === 'page' ? value : 1 }));
   const menusActivos = menus.filter((m) => m.activo);
 
   const PUNTOS_ENTREGA = ['Recepción PB', 'Comedor 1er Piso', 'Anexo B'];
   const TURNOS = ['mañana', 'tarde', 'noche'];
+  const TIPOS = ['Normal', 'Vegetariano', 'Sin TACC'];
+
+  const totalPages = Math.ceil(total / (parseInt(params.limit) || 10));
 
   return (
     <main className="app-shell">
@@ -88,15 +93,20 @@ const ListadoPage = () => {
             <span>Configuración</span>
           </Link>
           {rol === 'admin' && (
-            <Link to="/admin/menus">
-              <button>🍱 Gestionar Menús</button>
-            </Link>
+            <>
+              <Link to="/admin/resumen">
+                <button className="secondary">📊 Ver Resumen</button>
+              </Link>
+              <Link to="/admin/menus">
+                <button>🍱 Gestionar Menús</button>
+              </Link>
+            </>
           )}
           <button className="secondary" onClick={logout}>Salir</button>
         </div>
       </header>
 
-      <section className="toolbar filters-bar">
+      <section className="toolbar filters-bar" style={{ flexWrap: 'wrap', gap: '16px' }}>
         <label>
           Estado
           <select id="filtro-estado" value={filters.estado} onChange={(e) => setFilter('estado', e.target.value)}>
@@ -104,6 +114,7 @@ const ListadoPage = () => {
             <option value="pendiente">Pendiente</option>
             <option value="confirmado">Confirmado</option>
             <option value="cancelado">Cancelado</option>
+            <option value="entregado">Entregado</option>
           </select>
         </label>
 
@@ -117,10 +128,34 @@ const ListadoPage = () => {
           />
         </label>
 
+        <label>
+          Tipo Menú
+          <select id="filtro-tipo" value={filters.tipo} onChange={(e) => setFilter('tipo', e.target.value)}>
+            <option value="">Cualquiera</option>
+            {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+
+        <label>
+          Ordenar por
+          <select id="filtro-sort" value={filters.sortBy} onChange={(e) => setFilter('sortBy', e.target.value)}>
+            <option value="createdAt">Fecha Creación</option>
+            <option value="total">Importe Total</option>
+            <option value="cantidad">Cantidad</option>
+          </select>
+        </label>
+
+        <label>
+          Sentido
+          <select id="filtro-order" value={filters.order} onChange={(e) => setFilter('order', e.target.value)}>
+            <option value="DESC">Descendente</option>
+            <option value="ASC">Ascendente</option>
+          </select>
+        </label>
+
         {rol === 'admin' && (
           <>
             <label className="filter-advanced">
-              <span className="filter-advanced__badge">Admin</span>
               Usuario
               <select
                 id="filtro-usuario"
@@ -130,24 +165,7 @@ const ListadoPage = () => {
                 <option value="">Todos los usuarios</option>
                 {usuarios.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.nombre} ({u.rol})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="filter-advanced">
-              <span className="filter-advanced__badge">Admin</span>
-              Menú
-              <select
-                id="filtro-menu"
-                value={filters.menuId}
-                onChange={(e) => setFilter('menuId', e.target.value)}
-              >
-                <option value="">Todos los menús</option>
-                {menus.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.nombre} {!m.activo ? '(inactivo)' : ''}
+                    {u.nombre}
                   </option>
                 ))}
               </select>
@@ -160,7 +178,6 @@ const ListadoPage = () => {
             id="btn-limpiar-filtros"
             className="secondary btn-limpiar"
             onClick={limpiarFiltros}
-            title="Quitar todos los filtros"
           >
             ✕ Limpiar
           </button>
@@ -180,7 +197,7 @@ const ListadoPage = () => {
                     <option value="">Seleccionar menú</option>
                     {menusActivos.map((menu) => (
                       <option key={menu.id} value={menu.id}>
-                        {menu.nombre} — ${Number(menu.precio).toFixed(2)}
+                        {menu.nombre} ({menu.tipo}) — ${Number(menu.precio).toFixed(2)}
                       </option>
                     ))}
                   </select>
@@ -232,27 +249,6 @@ const ListadoPage = () => {
         </section>
       )}
 
-      {rol === 'admin' && hayFiltrosActivos && (
-        <section className="panel compact filtros-activos-panel">
-          <p className="filtros-activos-label">
-            🔍 Filtrando por:
-            {filters.estado && <span className="filtro-chip">{filters.estado}</span>}
-            {filters.fecha && <span className="filtro-chip">📅 {filters.fecha}</span>}
-            {filters.usuarioId && (
-              <span className="filtro-chip">
-                👤 {usuarios.find((u) => String(u.id) === filters.usuarioId)?.nombre || `Usuario #${filters.usuarioId}`}
-              </span>
-            )}
-            {filters.menuId && (
-              <span className="filtro-chip">
-                🍱 {menus.find((m) => String(m.id) === filters.menuId)?.nombre || `Menú #${filters.menuId}`}
-              </span>
-            )}
-            <span className="filtros-resultado">— {pedidos.length} resultado{pedidos.length !== 1 ? 's' : ''}</span>
-          </p>
-        </section>
-      )}
-
       {message && <p className="notice">{message}</p>}
 
       <section className="table-panel">
@@ -263,36 +259,56 @@ const ListadoPage = () => {
             No se encontraron pedidos con los filtros seleccionados.
           </p>
         ) : (
-          <table className="content-loaded">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Menú</th>
-                <th>Usuario</th>
-                <th>Cantidad</th>
-                <th>Entrega</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th>Fecha</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {pedidos.map((pedido) => (
-                <tr key={pedido.id}>
-                  <td>{pedido.id}</td>
-                  <td>{pedido.Menu?.nombre}</td>
-                  <td>{pedido.Usuario?.nombre}</td>
-                  <td>{pedido.cantidad}</td>
-                  <td><small>{pedido.puntoEntrega || '—'}</small></td>
-                  <td>${Number(pedido.total).toFixed(2)}</td>
-                  <td><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></td>
-                  <td>{pedido.fecha}</td>
-                  <td><Link to={`/pedidos/${pedido.id}`}>Ver</Link></td>
+          <>
+            <table className="content-loaded">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Menú (Tipo)</th>
+                  <th>Usuario</th>
+                  <th>Cant.</th>
+                  <th>Total</th>
+                  <th>Estado</th>
+                  <th>Fecha</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pedidos.map((pedido) => (
+                  <tr key={pedido.id}>
+                    <td>{pedido.id}</td>
+                    <td>{pedido.Menu?.nombre} <small>({pedido.Menu?.tipo})</small></td>
+                    <td>{pedido.Usuario?.nombre}</td>
+                    <td>{pedido.cantidad}</td>
+                    <td>${Number(pedido.total).toFixed(2)}</td>
+                    <td><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></td>
+                    <td>{pedido.fecha}</td>
+                    <td><Link to={`/pedidos/${pedido.id}`}>Ver</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {totalPages > 1 && (
+              <div className="pagination" style={{ display: 'flex', gap: '8px', padding: '16px', justifyContent: 'center' }}>
+                <button 
+                  className="secondary" 
+                  disabled={filters.page <= 1}
+                  onClick={() => setFilter('page', filters.page - 1)}
+                >
+                  Anterior
+                </button>
+                <span style={{ alignSelf: 'center' }}>Página {filters.page} de {totalPages}</span>
+                <button 
+                  className="secondary" 
+                  disabled={filters.page >= totalPages}
+                  onClick={() => setFilter('page', filters.page + 1)}
+                >
+                  Siguiente
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </main>

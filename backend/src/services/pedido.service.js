@@ -163,7 +163,7 @@ const actualizarPedido = async (id, usuario, data) => {
   });
 };
 
-const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
+const cambiarEstadoPedido = async ({ pedidoId, estado, usuario }) => {
   if (!estadosValidos.includes(estado)) {
     throw new AppError('Estado invalido', 400);
   }
@@ -171,6 +171,17 @@ const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
   return sequelize.transaction(async (transaction) => {
     const pedido = await pedidoRepository.findById(pedidoId, { transaction });
     if (!pedido) throw new AppError('Pedido no encontrado', 404);
+
+    // Permisos de rol
+    if (usuario.rol !== 'admin') {
+      // Un usuario regular solo puede CANCELAR su propio pedido
+      if (pedido.usuarioId !== usuario.id) {
+        throw new AppError('No tiene permisos para modificar este pedido', 403);
+      }
+      if (estado !== 'cancelado') {
+        throw new AppError('Solo el administrador puede confirmar o marcar como entregado los pedidos', 403);
+      }
+    }
 
     // No permitir modificar pedidos entregados
     if (pedido.estado === 'entregado') {
@@ -205,7 +216,7 @@ const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
     await historialRepository.create(
       {
         pedidoId,
-        usuarioId,
+        usuarioId: usuario.id,
         accion: 'CAMBIO_ESTADO',
         detalle: `Estado actualizado a ${estado}`,
         fechaCambio: new Date()
@@ -217,10 +228,56 @@ const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
   });
 };
 
+const obtenerResumen = async () => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  
+  // 1. Cupos restantes por menú (para menús futuros o de hoy)
+  const menus = await menuRepository.findAll({ activo: true });
+  const resumenCupos = await Promise.all(menus.rows.map(async (menu) => {
+    const reservados = await pedidoRepository.sumCantidadReservada(menu.id);
+    return {
+      menuId: menu.id,
+      nombre: menu.nombre,
+      fecha: menu.fecha,
+      cupoTotal: menu.cupoDiario,
+      reservados,
+      restantes: menu.cupoDiario - reservados
+    };
+  }));
+
+  // 2. Pedidos pendientes por fecha
+  const pedidosPendientes = await Pedido.findAll({
+    where: { estado: 'pendiente' },
+    attributes: ['fecha', [sequelize.fn('count', sequelize.col('id')), 'cantidad']],
+    group: ['fecha'],
+    order: [['fecha', 'ASC']]
+  });
+
+  // 3. Pedidos por estado e importe estimado (solo confirmados)
+  const estados = await Pedido.findAll({
+    attributes: [
+      'estado',
+      [sequelize.fn('count', sequelize.col('id')), 'totalPedidos'],
+      [sequelize.fn('sum', sequelize.col('total')), 'montoTotal']
+    ],
+    group: ['estado']
+  });
+
+  const importeConfirmados = estados.find(e => e.estado === 'confirmado')?.get('montoTotal') || 0;
+
+  return {
+    cuposPorMenu: resumenCupos,
+    pendientesPorFecha: pedidosPendientes,
+    metricasPorEstado: estados,
+    importeEstimadoConfirmados: Number(importeConfirmados)
+  };
+};
+
 module.exports = {
   listarPedidos,
   obtenerPedido,
   crearPedido,
   actualizarPedido,
-  cambiarEstadoPedido
+  cambiarEstadoPedido,
+  obtenerResumen
 };

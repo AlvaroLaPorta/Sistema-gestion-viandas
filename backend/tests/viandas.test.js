@@ -468,25 +468,40 @@ describe('Cupos y total', () => {
    PERMISOS
 ═══════════════════════════════════════════════════════ */
 describe('Permisos', () => {
-  test('un usuario no puede modificar el estado de un pedido', async () => {
+  test('un usuario regular puede cancelar su propio pedido', async () => {
     const token = await login('uno@test.com');
-    const pedido = await Pedido.findOne();
+    const pedido = testData.pedidos[0]; // Perteneciente a usuario1
 
-    await request(app)
+    const response = await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'cancelado' })
+      .expect(200);
+
+    expect(response.body.estado).toBe('cancelado');
+  });
+
+  test('un usuario regular NO puede confirmar un pedido', async () => {
+    const token = await login('uno@test.com');
+    const pedido = testData.pedidos[0];
+
+    const response = await request(app)
       .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(403);
+
+    expect(response.body.message).toMatch(/Solo el administrador puede confirmar/i);
   });
 
-  test('un usuario no puede ver pedidos de otro usuario', async () => {
+  test('un usuario regular NO puede cancelar un pedido ajeno', async () => {
     const token = await login('uno@test.com');
-    const usuario2 = await Usuario.findOne({ where: { email: 'dos@test.com' } });
-    const pedidoAjeno = await Pedido.findOne({ where: { usuarioId: usuario2.id } });
+    const pedidoAjeno = testData.pedidos[1]; // Perteneciente a usuario2
 
     await request(app)
-      .get(`/api/pedidos-de-viandas/detalle-pedido/${pedidoAjeno.id}`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedidoAjeno.id}`)
       .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'cancelado' })
       .expect(403);
   });
 

@@ -27,6 +27,11 @@ Menu.init(
       type: DataTypes.DATEONLY,
       allowNull: false
     },
+    tipo: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'Normal'
+    },
     activo: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

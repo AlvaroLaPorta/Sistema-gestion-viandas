@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import DetallePage from './pages/DetallePage';
 import ListadoPage from './pages/ListadoPage';
 import MenusDashboard from './pages/MenusDashboard';
+import ResumenPage from './pages/ResumenPage';
 import NotFoundPage from './pages/NotFoundPage';
 import RegisterPage from './pages/RegisterPage';
 import ConfigPage from './pages/ConfigPage';
@@ -26,6 +27,7 @@ const App = () => (
     {/* Rutas exclusivas para administradores */}
     <Route element={<AdminRoute />}>
       <Route path="/admin/menus" element={<MenusDashboard />} />
+      <Route path="/admin/resumen" element={<ResumenPage />} />
     </Route>
 
     {/* Fallback para rutas no encontradas */}
