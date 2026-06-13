@@ -37,11 +37,11 @@ const ResumenPage = () => {
         <div className="panel" style={{ padding: '16px', textAlign: 'center' }}>
           <h3>Importe Estimado</h3>
           <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#22c55e' }}>
-            ${resumen.importeEstimadoConfirmados.toFixed(2)}
+            ${(resumen?.importeEstimadoConfirmados || 0).toFixed(2)}
           </p>
           <small>Solo pedidos confirmados</small>
         </div>
-        {resumen.metricasPorEstado.map(m => (
+        {(resumen?.metricasPorEstado || []).map(m => (
           <div key={m.estado} className="panel" style={{ padding: '16px', textAlign: 'center' }}>
             <h3 style={{ textTransform: 'capitalize' }}>{m.estado}</h3>
             <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{m.totalPedidos}</p>
@@ -63,7 +63,7 @@ const ResumenPage = () => {
               </tr>
             </thead>
             <tbody>
-              {resumen.cuposPorMenu.map(c => (
+              {(resumen?.cuposPorMenu || []).map(c => (
                 <tr key={c.menuId}>
                   <td>{c.nombre}</td>
                   <td>{c.fecha}</td>
@@ -87,13 +87,13 @@ const ResumenPage = () => {
               </tr>
             </thead>
             <tbody>
-              {resumen.pendientesPorFecha.map(p => (
+              {(resumen?.pendientesPorFecha || []).map(p => (
                 <tr key={p.fecha}>
                   <td>{p.fecha}</td>
                   <td>{p.cantidad}</td>
                 </tr>
               ))}
-              {resumen.pendientesPorFecha.length === 0 && (
+              {(resumen?.pendientesPorFecha || []).length === 0 && (
                 <tr>
                   <td colSpan="2" style={{ textAlign: 'center', padding: '16px' }}>No hay pedidos pendientes</td>
                 </tr>

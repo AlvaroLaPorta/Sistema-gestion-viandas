@@ -1,4 +1,4 @@
-const { sequelize } = require('../models');
+const { sequelize, Pedido } = require('../models');
 const menuRepository = require('../repositories/menu.repository');
 const pedidoRepository = require('../repositories/pedido.repository');
 const historialRepository = require('../repositories/historial.repository');
@@ -233,7 +233,7 @@ const obtenerResumen = async () => {
   
   // 1. Cupos restantes por menú (para menús futuros o de hoy)
   const menus = await menuRepository.findAll({ activo: true });
-  const resumenCupos = await Promise.all(menus.rows.map(async (menu) => {
+  const resumenCupos = await Promise.all(menus.map(async (menu) => {
     const reservados = await pedidoRepository.sumCantidadReservada(menu.id);
     return {
       menuId: menu.id,
