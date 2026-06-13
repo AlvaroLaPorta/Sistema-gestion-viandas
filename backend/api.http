@@ -1,0 +1,183 @@
+@baseUrl = http://localhost:3000/api
+@token = your_jwt_token_here
+
+### ═══════════════════════════════════════════════════════════════════
+### HEALTH CHECK
+### ═══════════════════════════════════════════════════════════════════
+
+### Health check
+GET {{baseUrl}}/health
+
+
+### ═══════════════════════════════════════════════════════════════════
+### AUTH
+### ═══════════════════════════════════════════════════════════════════
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "usuario@example.com",
+  "password": "password123"
+}
+
+@loginResponse = {{login.response.body.token}}
+
+
+### ═══════════════════════════════════════════════════════════════════
+### MENÚS (Menu Management)
+### ═══════════════════════════════════════════════════════════════════
+
+### Get all menus
+GET {{baseUrl}}/menus
+Authorization: Bearer {{token}}
+
+### Get specific menu
+GET {{baseUrl}}/menus/1
+Authorization: Bearer {{token}}
+
+### Create menu (admin only)
+POST {{baseUrl}}/menus
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Milanesa con puré",
+  "descripcion": "Milanesa de ternera acompañada de puré casero",
+  "precio": 250,
+  "cupoDiario": 15,
+  "activo": true
+}
+
+### Update menu (admin only)
+PATCH {{baseUrl}}/menus/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Milanesa actualizada",
+  "precio": 300,
+  "cupoDiario": 20
+}
+
+### Delete/Desactivate menu (admin only)
+DELETE {{baseUrl}}/menus/1
+Authorization: Bearer {{token}}
+
+
+### ═══════════════════════════════════════════════════════════════════
+### PEDIDOS (Orders) - WITH VALIDATION
+### ═══════════════════════════════════════════════════════════════════
+
+### Get all orders
+GET {{baseUrl}}/pedidos
+Authorization: Bearer {{token}}
+
+### Get specific order
+GET {{baseUrl}}/pedidos/1
+Authorization: Bearer {{token}}
+
+### Create order (validation required: menuId=integer, cantidad>=1)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "menuId": 1,
+  "cantidad": 2
+}
+
+### ❌ INVALID: Create order with invalid menuId (should return 400)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "menuId": "invalid",
+  "cantidad": 2
+}
+
+### ❌ INVALID: Create order with cantidad=0 (should return 400)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "menuId": 1,
+  "cantidad": 0
+}
+
+### ❌ INVALID: Create order with negative cantidad (should return 400)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "menuId": 1,
+  "cantidad": -5
+}
+
+### Change order status (admin only)
+PATCH {{baseUrl}}/pedidos/1/estado
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "estado": "completado"
+}
+
+### ❌ INVALID: Change order status with invalid estado (should return 400)
+PATCH {{baseUrl}}/pedidos/1/estado
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "estado": "invalid_status"
+}
+
+
+### ═══════════════════════════════════════════════════════════════════
+### USUARIOS (Users) - Protected routes
+### ═══════════════════════════════════════════════════════════════════
+
+### Get current user info
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{token}}
+
+### Update user info
+PATCH {{baseUrl}}/usuarios
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Juan Pérez",
+  "email": "juan@example.com"
+}
+
+
+### ═══════════════════════════════════════════════════════════════════
+### ERROR CASES
+### ═══════════════════════════════════════════════════════════════════
+
+### ❌ Missing authorization header (should return 401)
+GET {{baseUrl}}/pedidos
+
+### ❌ Invalid token (should return 401)
+GET {{baseUrl}}/pedidos
+Authorization: Bearer invalid_token_here
+
+### ❌ Non-existent resource (should return 404)
+GET {{baseUrl}}/pedidos/9999
+Authorization: Bearer {{token}}
+
+### ❌ Unauthorized action - non-admin trying to create menu (should return 403)
+POST {{baseUrl}}/menus
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Test",
+  "precio": 100,
+  "cupoDiario": 5
+}

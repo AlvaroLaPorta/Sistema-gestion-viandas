@@ -21,9 +21,21 @@ const crear = async (req, res) => {
   const pedido = await pedidoService.crearPedido({
     usuarioId: req.user.id,
     menuId: req.body.menuId,
-    cantidad: req.body.cantidad
+    cantidad: req.body.cantidad,
+    puntoEntrega: req.body.puntoEntrega,
+    turno: req.body.turno,
+    observaciones: req.body.observaciones
   });
   res.status(201).json(pedido);
+};
+
+const actualizar = async (req, res) => {
+  const pedido = await pedidoService.actualizarPedido(
+    Number(req.params.id),
+    req.user,
+    req.body
+  );
+  res.json(pedido);
 };
 
 const cambiarEstadoPedido = async (req, res) => {
@@ -39,5 +51,6 @@ module.exports = {
   listar,
   obtener,
   crear,
+  actualizar,
   cambiarEstadoPedido
 };

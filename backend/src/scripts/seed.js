@@ -7,8 +7,8 @@ const seed = async () => {
   await sequelize.sync({ force: true });
 
   const [adminHash, usuarioHash] = await Promise.all([
-    bcrypt.hash('admin123', 10),
-    bcrypt.hash('usuario123', 10)
+    bcrypt.hash('admin123', 12),
+    bcrypt.hash('usuario123', 12)
   ]);
 
   const usuarios = await Usuario.bulkCreate([

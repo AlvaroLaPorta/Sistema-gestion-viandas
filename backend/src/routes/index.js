@@ -5,10 +5,10 @@ const pedidoRoutes = require('./pedido.routes');
 const usuarioRoutes = require('./usuario.routes');
 
 router.get('/health', (req, res) => res.json({ status: 'ok' }));
-router.use('/auth', authRoutes);
-router.use('/menus', menuRoutes);
-router.use('/pedidos', pedidoRoutes);
-router.use('/usuarios', usuarioRoutes);
+router.use('/autenticacion', authRoutes);
+router.use('/catalogo-de-viandas', menuRoutes);
+router.use('/pedidos-de-viandas', pedidoRoutes);
+router.use('/usuarios-del-sistema', usuarioRoutes);
 
 module.exports = router;
 

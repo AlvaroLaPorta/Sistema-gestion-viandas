@@ -4,11 +4,11 @@ const extractJwt = require('../middlewares/auth.middleware');
 const requireRole = require('../middlewares/role.middleware');
 const asyncHandler = require('../utils/asyncHandler');
 
-router.get('/', extractJwt, asyncHandler(menuController.listarMenus));
-router.get('/:id', extractJwt, asyncHandler(menuController.obtenerMenu));
-router.post('/', extractJwt, requireRole('admin'), asyncHandler(menuController.crearMenu));
-router.put('/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.actualizarMenu));
-router.patch('/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.actualizarMenu));
-router.delete('/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.desactivarMenu));
+router.get('/listar-menus', extractJwt, asyncHandler(menuController.listarMenus));
+router.get('/obtener-menu/:id', extractJwt, asyncHandler(menuController.obtenerMenu));
+router.post('/crear-menu-vianda', extractJwt, requireRole('admin'), asyncHandler(menuController.crearMenu));
+router.put('/actualizar-menu-completo/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.actualizarMenu));
+router.patch('/actualizar-menu-parcial/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.actualizarMenu));
+router.delete('/desactivar-menu-vianda/:id', extractJwt, requireRole('admin'), asyncHandler(menuController.desactivarMenu));
 
 module.exports = router;

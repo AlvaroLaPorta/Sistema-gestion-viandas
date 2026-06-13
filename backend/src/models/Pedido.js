@@ -16,13 +16,25 @@ Pedido.init(
       validate: { min: 0 }
     },
     estado: {
-      type: DataTypes.ENUM('pendiente', 'confirmado', 'cancelado'),
+      type: DataTypes.ENUM('pendiente', 'confirmado', 'cancelado', 'entregado'),
       allowNull: false,
       defaultValue: 'pendiente'
     },
     fecha: {
       type: DataTypes.DATEONLY,
       allowNull: false
+    },
+    puntoEntrega: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
+    turno: {
+      type: DataTypes.ENUM('mañana', 'tarde', 'noche'),
+      allowNull: true
+    },
+    observaciones: {
+      type: DataTypes.TEXT,
+      allowNull: true
     }
   },
   {
