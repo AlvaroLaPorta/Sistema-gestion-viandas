@@ -1,3 +1,2 @@
-Carpeta para servicios compartidos del proyecto.
-
-Coloca aquí servicios de negocio reutilizables y utilidades.
+﻿# Documentación consolidada
+Este archivo ha sido consolidado en el README.md del repositorio. Consultar el README en la raíz para la documentación principal del proyecto.

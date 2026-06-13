@@ -1,3 +1,2 @@
-Carpeta para middlewares compartidos del proyecto.
-
-Coloca aquí middlewares reutilizables (autenticación, logging, errores, etc.).
+﻿# Documentación consolidada
+Este archivo ha sido consolidado en el README.md del repositorio. Consultar el README en la raíz para la documentación principal del proyecto.
