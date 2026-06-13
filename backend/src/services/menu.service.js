@@ -28,7 +28,7 @@ const actualizarMenu = async (id, data) => {
       ? resultado.length
       : (resultado.count ?? resultado.rows?.length ?? 0);
     if (cantidadPedidos > 0) {
-      throw new AppError('No se puede cambiar la fecha de un menú con pedidos existentes', 409);
+      throw new AppError('No se puede cambiar la fecha de un menú que ya tiene pedidos asociados. Por favor, crea un nuevo menú para la otra fecha.', 409);
     }
   }
 

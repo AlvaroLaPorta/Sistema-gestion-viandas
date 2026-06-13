@@ -15,7 +15,7 @@ const EMPTY_FORM = {
   descripcion: '',
   precio: '',
   fecha: '',
-  cupo: '',
+  cupoDiario: '',
   activo: true,
 };
 
@@ -49,6 +49,12 @@ const IconClose = () => (
     <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
   </svg>
 );
+const IconCopy = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
 const IconMenu = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M3 3h18v3H3z" /><path d="M3 10h18v3H3z" /><path d="M3 17h18v3H3z" />
@@ -78,13 +84,13 @@ const Toast = ({ toast, onClose }) => {
 const MenuModal = ({ menu, onClose, onSaved }) => {
   const isEditing = Boolean(menu?.id);
   const [form, setForm] = useState(
-    isEditing
+    menu
       ? {
           nombre: menu.nombre ?? '',
           descripcion: menu.descripcion ?? '',
           precio: menu.precio ?? '',
           fecha: menu.fecha ?? '',
-          cupo: menu.cupo ?? '',
+          cupoDiario: menu.cupoDiario ?? '',
           activo: menu.activo ?? true,
         }
       : EMPTY_FORM
@@ -103,7 +109,7 @@ const MenuModal = ({ menu, onClose, onSaved }) => {
     if (!form.nombre.trim()) { setError('El nombre es obligatorio'); return; }
     if (!form.precio || Number(form.precio) <= 0) { setError('El precio debe ser mayor a 0'); return; }
     if (!form.fecha) { setError('La fecha es obligatoria'); return; }
-    if (!form.cupo || Number(form.cupo) <= 0) { setError('El cupo debe ser mayor a 0'); return; }
+    if (!form.cupoDiario || Number(form.cupoDiario) <= 0) { setError('El cupo debe ser mayor a 0'); return; }
 
     setSaving(true);
     try {
@@ -112,7 +118,7 @@ const MenuModal = ({ menu, onClose, onSaved }) => {
         descripcion: form.descripcion.trim(),
         precio: Number(form.precio),
         fecha: form.fecha,
-        cupo: Number(form.cupo),
+        cupoDiario: Number(form.cupoDiario),
         activo: form.activo,
       };
       if (isEditing) {
@@ -195,10 +201,10 @@ const MenuModal = ({ menu, onClose, onSaved }) => {
               Cupo diario *
               <input
                 className="md-input"
-                name="cupo"
+                name="cupoDiario"
                 type="number"
                 min="1"
-                value={form.cupo}
+                value={form.cupoDiario}
                 onChange={handleChange}
                 placeholder="50"
               />
@@ -471,7 +477,7 @@ const MenusDashboard = () => {
                     </td>
                     <td className="md-cell--price">${Number(menu.precio || 0).toFixed(2)}</td>
                     <td>
-                      <span className="md-cupo-badge">{menu.cupo ?? '—'}</span>
+                      <span className="md-cupo-badge">{menu.cupoDiario ?? '—'}</span>
                     </td>
                     <td>
                       <span className={`md-status-badge ${menu.activo ? 'md-status-badge--active' : 'md-status-badge--inactive'}`}>
@@ -487,6 +493,17 @@ const MenusDashboard = () => {
                           id={`btn-editar-${menu.id}`}
                         >
                           <IconEdit />
+                        </button>
+                        <button
+                          className="md-action-btn md-action-btn--copy"
+                          title="Duplicar"
+                          onClick={() => {
+                            const { id, createdAt, updatedAt, ...rest } = menu;
+                            setModal({ type: 'create', menu: rest });
+                          }}
+                          id={`btn-duplicar-${menu.id}`}
+                        >
+                          <IconCopy />
                         </button>
                         <button
                           className={`md-action-btn ${menu.activo ? 'md-action-btn--warn' : 'md-action-btn--ok'}`}
@@ -521,7 +538,7 @@ const MenusDashboard = () => {
 
       {/* ── Modales ── */}
       {modal?.type === 'create' && (
-        <MenuModal menu={null} onClose={() => setModal(null)} onSaved={handleSaved} />
+        <MenuModal menu={modal.menu || null} onClose={() => setModal(null)} onSaved={handleSaved} />
       )}
       {modal?.type === 'edit' && (
         <MenuModal menu={modal.menu} onClose={() => setModal(null)} onSaved={handleSaved} />

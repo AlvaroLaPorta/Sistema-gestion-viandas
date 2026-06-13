@@ -10,10 +10,15 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const { data } = await loginRequest(credentials);
-    saveSession(data);
-    setToken(data.token);
-    setUsuario(data.usuario);
-    return data.usuario;
+    // Ajuste para coincidir con la respuesta del backend { accessToken, usuario }
+    const sessionData = { 
+      token: data.accessToken || data.token, 
+      usuario: data.usuario 
+    };
+    saveSession(sessionData);
+    setToken(sessionData.token);
+    setUsuario(sessionData.usuario);
+    return sessionData.usuario;
   };
 
   const logout = () => {
