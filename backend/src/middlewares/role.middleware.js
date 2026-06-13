@@ -1,10 +1,10 @@
-const AppError = require('../utils/AppError');
+function authorizeRole(...rolesPermitidos) {
+  return (req, res, next) => {
+    if (!req.user || !rolesPermitidos.includes(req.user.rol)) {
+      return res.status(403).json({ message: 'No tiene permisos para esta acción' });
+    }
+    next();
+  };
+}
 
-const requireRole = (...roles) => (req, res, next) => {
-  if (!req.usuario || !roles.includes(req.usuario.rol)) {
-    return next(new AppError('No tiene permisos para realizar esta accion', 403));
-  }
-  return next();
-};
-
-module.exports = requireRole;
+module.exports = authorizeRole;

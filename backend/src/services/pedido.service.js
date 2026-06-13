@@ -4,7 +4,7 @@ const pedidoRepository = require('../repositories/pedido.repository');
 const historialRepository = require('../repositories/historial.repository');
 const AppError = require('../utils/AppError');
 
-const estadosValidos = ['pendiente', 'confirmado', 'cancelado'];
+const estadosValidos = ['pendiente', 'confirmado', 'cancelado', 'entregado'];
 
 const listarPedidos = (usuario, filters) => {
   const filtros = { ...filters };
@@ -23,7 +23,7 @@ const obtenerPedido = async (id, usuario) => {
   return pedido;
 };
 
-const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
+const crearPedido = async ({ usuarioId, menuId, cantidad, puntoEntrega, turno, observaciones }) => {
   const cantidadNumerica = Number(cantidad);
   if (!menuId || !Number.isInteger(cantidadNumerica) || cantidadNumerica <= 0) {
     throw new AppError('Menu y cantidad valida son obligatorios', 400);
@@ -68,7 +68,10 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
         cantidad: cantidadNumerica,
         total,
         estado: 'pendiente',
-        fecha: menu.fecha  // La fecha del pedido es la fecha del menú
+        fecha: menu.fecha,  // La fecha del pedido es la fecha del menú
+        puntoEntrega,
+        turno,
+        observaciones
       },
       { transaction }
     );
@@ -78,7 +81,7 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
         pedidoId: pedido.id,
         usuarioId,
         accion: 'CREACION',
-        detalle: `Pedido creado por ${cantidadNumerica} vianda(s) para ${menu.fecha}. Total: ${total.toFixed(2)}`,
+        detalle: `Pedido creado por ${cantidadNumerica} vianda(s) para ${menu.fecha}. Total: ${total.toFixed(2)}. Punto entrega: ${puntoEntrega || 'No especificado'}`,
         fechaCambio: new Date()
       },
       { transaction }
@@ -88,6 +91,77 @@ const crearPedido = async ({ usuarioId, menuId, cantidad }) => {
   });
 };
 
+const actualizarPedido = async (id, usuario, data) => {
+  return sequelize.transaction(async (transaction) => {
+    const pedido = await pedidoRepository.findById(id, { transaction });
+    if (!pedido) throw new AppError('Pedido no encontrado', 404);
+
+    // Permisos
+    if (usuario.rol !== 'admin' && pedido.usuarioId !== usuario.id) {
+      throw new AppError('No autorizado para editar este pedido', 403);
+    }
+
+    // No permitir modificar pedidos entregados
+    if (pedido.estado === 'entregado') {
+      throw new AppError('No se puede modificar un pedido que ya ha sido entregado', 400);
+    }
+
+    const updates = {};
+    const cambios = [];
+
+    if (data.puntoEntrega !== undefined) {
+      updates.puntoEntrega = data.puntoEntrega;
+      cambios.push(`Punto entrega: ${data.puntoEntrega}`);
+    }
+    if (data.turno !== undefined) {
+      updates.turno = data.turno;
+      cambios.push(`Turno: ${data.turno}`);
+    }
+    if (data.observaciones !== undefined) {
+      updates.observaciones = data.observaciones;
+      cambios.push('Observaciones actualizadas');
+    }
+
+    if (data.cantidad !== undefined && data.cantidad !== pedido.cantidad) {
+      const nuevaCantidad = Number(data.cantidad);
+      if (nuevaCantidad <= 0) throw new AppError('Cantidad inválida', 400);
+
+      const incremento = nuevaCantidad - pedido.cantidad;
+      if (incremento > 0) {
+        const menu = await menuRepository.findById(pedido.menuId, { transaction });
+        const reservados = await pedidoRepository.sumCantidadReservada(pedido.menuId, { transaction });
+        
+        // Sumamos solo el incremento al total ya reservado (que ya incluye la cantidad vieja del pedido)
+        if (Number(menu.cupoDiario) < reservados + incremento) {
+          throw new AppError('Cupo diario insuficiente para aumentar la cantidad', 409);
+        }
+      }
+
+      updates.cantidad = nuevaCantidad;
+      // Recalcular total
+      const menu = await menuRepository.findById(pedido.menuId, { transaction });
+      updates.total = nuevaCantidad * Number(menu.precio);
+      cambios.push(`Cantidad: ${pedido.cantidad} -> ${nuevaCantidad}`);
+    }
+
+    if (cambios.length === 0) return pedido;
+
+    await pedido.update(updates, { transaction });
+
+    await historialRepository.create(
+      {
+        pedidoId: id,
+        usuarioId: usuario.id,
+        accion: 'EDICION',
+        detalle: `Campos editados: ${cambios.join(', ')}`,
+        fechaCambio: new Date()
+      },
+      { transaction }
+    );
+
+    return pedidoRepository.findById(id, { transaction });
+  });
+};
 
 const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
   if (!estadosValidos.includes(estado)) {
@@ -95,8 +169,38 @@ const cambiarEstadoPedido = async ({ pedidoId, estado, usuarioId }) => {
   }
 
   return sequelize.transaction(async (transaction) => {
-    const pedido = await pedidoRepository.updateEstado(pedidoId, estado, { transaction });
+    const pedido = await pedidoRepository.findById(pedidoId, { transaction });
     if (!pedido) throw new AppError('Pedido no encontrado', 404);
+
+    // No permitir modificar pedidos entregados
+    if (pedido.estado === 'entregado') {
+      throw new AppError('No se puede modificar un pedido que ya ha sido entregado', 400);
+    }
+
+    // Validar transiciones permitidas
+    // Flujo: pendiente -> confirmado; pendiente o confirmado -> cancelado; confirmado -> entregado
+    const estadoActual = pedido.estado;
+    const transicionValida = (
+      (estadoActual === 'pendiente' && (estado === 'confirmado' || estado === 'cancelado')) ||
+      (estadoActual === 'confirmado' && (estado === 'entregado' || estado === 'cancelado')) ||
+      (estadoActual === 'cancelado' && (estado === 'pendiente' || estado === 'confirmado')) // Permitir reactivación (con validación de cupo)
+    );
+
+    if (!transicionValida && estadoActual !== estado) {
+      throw new AppError(`Transición de estado no permitida: de "${estadoActual}" a "${estado}"`, 400);
+    }
+
+    // Si se intenta pasar a un estado que reserva cupo (pendiente/confirmado) desde uno que no (cancelado)
+    if (['pendiente', 'confirmado'].includes(estado) && pedido.estado === 'cancelado') {
+      const menu = await menuRepository.findById(pedido.menuId, { transaction });
+      const reservados = await pedidoRepository.sumCantidadReservada(pedido.menuId, { transaction });
+      
+      if (Number(menu.cupoDiario) < reservados + pedido.cantidad) {
+        throw new AppError('Cupo diario insuficiente para reactivar el pedido', 409);
+      }
+    }
+
+    await pedido.update({ estado }, { transaction });
 
     await historialRepository.create(
       {
@@ -117,5 +221,6 @@ module.exports = {
   listarPedidos,
   obtenerPedido,
   crearPedido,
+  actualizarPedido,
   cambiarEstadoPedido
 };

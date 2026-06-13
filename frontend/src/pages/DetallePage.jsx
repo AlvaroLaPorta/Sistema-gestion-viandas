@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/auth/AuthContext';
-import { getPedido, updatePedidoEstado } from '../services/api.service';
+import { getPedido, updatePedidoEstado, updatePedido } from '../services/api.service';
 import { SkeletonDetalle, SkeletonHistorial } from '../components/common/Skeleton';
 
 /* ─── Ícono de cada evento del historial ─── */
 const accionIcono = (accion) => {
   if (accion === 'CREACION') return '🆕';
   if (accion === 'CAMBIO_ESTADO') return '🔄';
+  if (accion === 'EDICION') return '📝';
   if (accion === 'SEED') return '🌱';
   return '📋';
 };
@@ -28,6 +29,8 @@ const DetallePage = () => {
   const [pedido, setPedido] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cambiando, setCambiando] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [formData, setFormData] = useState({ cantidad: 0, puntoEntrega: '', turno: '', observaciones: '' });
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
@@ -35,6 +38,12 @@ const DetallePage = () => {
     setLoading(true);
     const { data } = await getPedido(id);
     setPedido(data);
+    setFormData({
+      cantidad: data.cantidad,
+      puntoEntrega: data.puntoEntrega || '',
+      turno: data.turno || '',
+      observaciones: data.observaciones || ''
+    });
     setLoading(false);
   };
 
@@ -59,7 +68,23 @@ const DetallePage = () => {
     }
   };
 
-  if (error) {
+  const handleGuardarCambios = async (e) => {
+    e.preventDefault();
+    setError('');
+    setCambiando(true);
+    try {
+      await updatePedido(id, formData);
+      setToast('Pedido actualizado correctamente');
+      setEditando(false);
+      await cargarPedido();
+    } catch (err) {
+      setError(err.response?.data?.message || 'No se pudo actualizar el pedido');
+    } finally {
+      setCambiando(false);
+    }
+  };
+
+  if (error && !pedido) {
     return (
       <main className="app-shell">
         <Link to="/pedidos">← Volver</Link>
@@ -69,6 +94,8 @@ const DetallePage = () => {
   }
 
   const historiales = pedido?.Historials || pedido?.Historiales || [];
+  const PUNTOS_ENTREGA = ['Recepción PB', 'Comedor 1er Piso', 'Anexo B'];
+  const TURNOS = ['mañana', 'tarde', 'noche'];
 
   return (
     <>  
@@ -81,25 +108,94 @@ const DetallePage = () => {
           <SkeletonDetalle />
         ) : (
           <div className="content-loaded">
-            <h1>Pedido #{pedido.id}</h1>
-            <dl>
-              <dt>Menú</dt>
-              <dd>{pedido.Menu?.nombre}</dd>
-              <dt>Descripción</dt>
-              <dd>{pedido.Menu?.descripcion || <em>—</em>}</dd>
-              <dt>Usuario</dt>
-              <dd>{pedido.Usuario?.nombre} ({pedido.Usuario?.email})</dd>
-              <dt>Cantidad</dt>
-              <dd>{pedido.cantidad}</dd>
-              <dt>Total</dt>
-              <dd>${Number(pedido.total).toFixed(2)}</dd>
-              <dt>Estado</dt>
-              <dd><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></dd>
-              <dt>Fecha</dt>
-              <dd>{pedido.fecha}</dd>
-            </dl>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h1>Pedido #{pedido.id}</h1>
+              {pedido.estado !== 'entregado' && !editando && (
+                <button className="secondary" onClick={() => setEditando(true)}>✏️ Editar</button>
+              )}
+            </div>
+            
+            {editando ? (
+              <form onSubmit={handleGuardarCambios} style={{ marginTop: '1rem' }}>
+                <dl>
+                  <dt>Cantidad</dt>
+                  <dd>
+                    <input 
+                      type="number" 
+                      value={formData.cantidad} 
+                      onChange={e => setFormData({...formData, cantidad: e.target.value})}
+                      min="1"
+                      required
+                    />
+                  </dd>
+                  <dt>Punto de Entrega</dt>
+                  <dd>
+                    <select 
+                      value={formData.puntoEntrega} 
+                      onChange={e => setFormData({...formData, puntoEntrega: e.target.value})}
+                      required
+                    >
+                      <option value="">Seleccionar...</option>
+                      {PUNTOS_ENTREGA.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </dd>
+                  <dt>Turno</dt>
+                  <dd>
+                    <select 
+                      value={formData.turno} 
+                      onChange={e => setFormData({...formData, turno: e.target.value})}
+                      required
+                    >
+                      <option value="">Seleccionar...</option>
+                      {TURNOS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </dd>
+                  <dt>Observaciones</dt>
+                  <dd>
+                    <textarea 
+                      value={formData.observaciones} 
+                      onChange={e => setFormData({...formData, observaciones: e.target.value})}
+                      rows="3"
+                      style={{ width: '100%', padding: '8px' }}
+                    />
+                  </dd>
+                </dl>
+                {error && <p className="error">{error}</p>}
+                <div className="actions" style={{ marginTop: '1rem' }}>
+                  <button type="submit" disabled={cambiando}>
+                    {cambiando ? 'Guardando...' : 'Guardar Cambios'}
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setEditando(false)}>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl>
+                <dt>Menú</dt>
+                <dd>{pedido.Menu?.nombre}</dd>
+                <dt>Descripción</dt>
+                <dd>{pedido.Menu?.descripcion || <em>—</em>}</dd>
+                <dt>Usuario</dt>
+                <dd>{pedido.Usuario?.nombre} ({pedido.Usuario?.email})</dd>
+                <dt>Cantidad</dt>
+                <dd>{pedido.cantidad}</dd>
+                <dt>Punto de Entrega</dt>
+                <dd>{pedido.puntoEntrega || <em>No especificado</em>}</dd>
+                <dt>Turno</dt>
+                <dd>{pedido.turno || <em>No especificado</em>}</dd>
+                <dt>Observaciones</dt>
+                <dd>{pedido.observaciones || <em>—</em>}</dd>
+                <dt>Total</dt>
+                <dd>${Number(pedido.total).toFixed(2)}</dd>
+                <dt>Estado</dt>
+                <dd><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></dd>
+                <dt>Fecha</dt>
+                <dd>{pedido.fecha}</dd>
+              </dl>
+            )}
 
-            {rol === 'admin' && (
+            {rol === 'admin' && !editando && (
               <div className="actions" style={{ marginTop: '18px' }}>
                 <button
                   className={cambiando ? 'btn-estado-changing' : ''}

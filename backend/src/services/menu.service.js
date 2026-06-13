@@ -24,12 +24,19 @@ const actualizarMenu = async (id, data) => {
   // No permitir cambiar fecha si hay pedidos asociados
   if (data.fecha && data.fecha !== menu.fecha) {
     const resultado = await pedidoRepository.findAll({ menuId: id });
-    // findAll puede devolver array o {rows, count} si hay paginación
     const cantidadPedidos = Array.isArray(resultado)
       ? resultado.length
       : (resultado.count ?? resultado.rows?.length ?? 0);
     if (cantidadPedidos > 0) {
       throw new AppError('No se puede cambiar la fecha de un menú con pedidos existentes', 409);
+    }
+  }
+
+  // No permitir reducir cupo por debajo de lo ya reservado (pendiente + confirmado)
+  if (data.cupoDiario !== undefined && data.cupoDiario < menu.cupoDiario) {
+    const reservados = await pedidoRepository.sumCantidadReservada(id);
+    if (data.cupoDiario < reservados) {
+      throw new AppError(`No se puede reducir el cupo a ${data.cupoDiario} porque ya hay ${reservados} viandas reservadas (pendientes o confirmadas)`, 409);
     }
   }
 

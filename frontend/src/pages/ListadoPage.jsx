@@ -50,7 +50,13 @@ const ListadoPage = () => {
   const handleCrearPedido = async (data) => {
     setMessage('');
     try {
-      await createPedido({ menuId: Number(data.menuId), cantidad: Number(data.cantidad) });
+      await createPedido({ 
+        menuId: Number(data.menuId), 
+        cantidad: Number(data.cantidad),
+        puntoEntrega: data.puntoEntrega,
+        turno: data.turno,
+        observaciones: data.observaciones
+      });
       resetPedido();
       setMessage('Pedido creado correctamente');
       await cargarDatos();
@@ -62,6 +68,9 @@ const ListadoPage = () => {
   const limpiarFiltros = () => setFilters(FILTERS_INIT);
   const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }));
   const menusActivos = menus.filter((m) => m.activo);
+
+  const PUNTOS_ENTREGA = ['Recepción PB', 'Comedor 1er Piso', 'Anexo B'];
+  const TURNOS = ['mañana', 'tarde', 'noche'];
 
   return (
     <main className="app-shell">
@@ -173,6 +182,8 @@ const ListadoPage = () => {
                 <div>
                   <input
                     type="number"
+                    style={{ width: '60px' }}
+                    placeholder="Cant."
                     {...registerPedido('cantidad', {
                       required: 'La cantidad es requerida',
                       min: { value: 1, message: 'La cantidad debe ser mayor a 0' },
@@ -180,6 +191,32 @@ const ListadoPage = () => {
                     })}
                   />
                   {errorsPedido.cantidad && <span className="error-text">{errorsPedido.cantidad.message}</span>}
+                </div>
+                <div>
+                  <select {...registerPedido('puntoEntrega', { required: 'Punto de entrega requerido' })}>
+                    <option value="">Punto de entrega</option>
+                    {PUNTOS_ENTREGA.map(p => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                  {errorsPedido.puntoEntrega && <span className="error-text">{errorsPedido.puntoEntrega.message}</span>}
+                </div>
+                <div>
+                  <select {...registerPedido('turno', { required: 'Turno requerido' })}>
+                    <option value="">Turno</option>
+                    {TURNOS.map(t => (
+                      <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                    ))}
+                  </select>
+                  {errorsPedido.turno && <span className="error-text">{errorsPedido.turno.message}</span>}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Observaciones (opcional)"
+                    style={{ width: '150px' }}
+                    {...registerPedido('observaciones')}
+                  />
                 </div>
                 <button type="submit" disabled={Object.keys(errorsPedido).length > 0}>Crear</button>
               </form>
@@ -226,6 +263,7 @@ const ListadoPage = () => {
                 <th>Menú</th>
                 <th>Usuario</th>
                 <th>Cantidad</th>
+                <th>Entrega</th>
                 <th>Total</th>
                 <th>Estado</th>
                 <th>Fecha</th>
@@ -239,6 +277,7 @@ const ListadoPage = () => {
                   <td>{pedido.Menu?.nombre}</td>
                   <td>{pedido.Usuario?.nombre}</td>
                   <td>{pedido.cantidad}</td>
+                  <td><small>{pedido.puntoEntrega || '—'}</small></td>
                   <td>${Number(pedido.total).toFixed(2)}</td>
                   <td><span className={`badge ${pedido.estado}`}>{pedido.estado}</span></td>
                   <td>{pedido.fecha}</td>

@@ -23,7 +23,7 @@ const fechaPasada = '2024-01-01';
 const crearDatosBase = async () => {
   await sequelize.sync({ force: true });
 
-  const passwordHash = await bcrypt.hash('password123', 10);
+  const passwordHash = await bcrypt.hash('password123', 12);
   const admin = await Usuario.create({
     nombre: 'Admin Test',
     email: 'admin@test.com',
@@ -96,11 +96,11 @@ const crearDatosBase = async () => {
 
 const login = async (email) => {
   const response = await request(app)
-    .post('/api/auth/login')
+    .post('/api/autenticacion/iniciar-sesion')
     .send({ email, password: 'password123' })
     .expect(200);
 
-  return response.body.token;
+  return response.body.accessToken;
 };
 
 /** Helper: extrae el array de pedidos independientemente de si hay paginación o no */
@@ -123,19 +123,36 @@ afterAll(async () => {
    AUTH
 ═══════════════════════════════════════════════════════ */
 describe('Auth', () => {
+  test('permite registro de nuevo usuario', async () => {
+    await request(app)
+      .post('/api/autenticacion/registrar-usuario')
+      .send({
+        nombre: 'Nuevo Usuario',
+        email: 'nuevo@test.com',
+        password: 'password123'
+      })
+      .expect(201);
+
+    // Verificar que puede loguearse
+    await request(app)
+      .post('/api/autenticacion/iniciar-sesion')
+      .send({ email: 'nuevo@test.com', password: 'password123' })
+      .expect(200);
+  });
+
   test('permite login con credenciales validas y devuelve token', async () => {
     const response = await request(app)
-      .post('/api/auth/login')
+      .post('/api/autenticacion/iniciar-sesion')
       .send({ email: 'admin@test.com', password: 'password123' })
       .expect(200);
 
-    expect(response.body.token).toBeTruthy();
+    expect(response.body.accessToken).toBeTruthy();
     expect(response.body.usuario.rol).toBe('admin');
   });
 
   test('rechaza login con password incorrecta', async () => {
     await request(app)
-      .post('/api/auth/login')
+      .post('/api/autenticacion/iniciar-sesion')
       .send({ email: 'admin@test.com', password: 'mal' })
       .expect(401);
   });
@@ -149,7 +166,7 @@ describe('CRUD de Menús', () => {
     const token = await login('admin@test.com');
 
     const response = await request(app)
-      .post('/api/menus')
+      .post('/api/catalogo-de-viandas/crear-menu-vianda')
       .set('Authorization', `Bearer ${token}`)
       .send({
         nombre: 'Milanesa con papas',
@@ -169,7 +186,7 @@ describe('CRUD de Menús', () => {
     const token = await login('uno@test.com');
 
     await request(app)
-      .post('/api/menus')
+      .post('/api/catalogo-de-viandas/crear-menu-vianda')
       .set('Authorization', `Bearer ${token}`)
       .send({ nombre: 'Intento', precio: 100, cupoDiario: 5, fecha: fechaFutura() })
       .expect(403);
@@ -180,7 +197,7 @@ describe('CRUD de Menús', () => {
     const { menu } = testData;
 
     const response = await request(app)
-      .put(`/api/menus/${menu.id}`)
+      .put(`/api/catalogo-de-viandas/actualizar-menu-completo/${menu.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ nombre: 'Menu Editado', precio: 1200, cupoDiario: 5, fecha: menu.fecha })
       .expect(200);
@@ -194,7 +211,7 @@ describe('CRUD de Menús', () => {
     const { menu } = testData;
 
     const response = await request(app)
-      .patch(`/api/menus/${menu.id}`)
+      .patch(`/api/catalogo-de-viandas/actualizar-menu-parcial/${menu.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ cupoDiario: 10 })
       .expect(200);
@@ -207,7 +224,7 @@ describe('CRUD de Menús', () => {
     const { menu } = testData;
 
     await request(app)
-      .patch(`/api/menus/${menu.id}`)
+      .patch(`/api/catalogo-de-viandas/actualizar-menu-parcial/${menu.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ fecha: '2099-01-01' })
       .expect(409);
@@ -218,7 +235,7 @@ describe('CRUD de Menús', () => {
     const { menu } = testData;
 
     const response = await request(app)
-      .delete(`/api/menus/${menu.id}`)
+      .delete(`/api/catalogo-de-viandas/desactivar-menu-vianda/${menu.id}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -234,7 +251,7 @@ describe('CRUD de Menús', () => {
     const { menu } = testData;
 
     await request(app)
-      .delete(`/api/menus/${menu.id}`)
+      .delete(`/api/catalogo-de-viandas/desactivar-menu-vianda/${menu.id}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(403);
   });
@@ -243,7 +260,7 @@ describe('CRUD de Menús', () => {
     const token = await login('admin@test.com');
 
     await request(app)
-      .put('/api/menus/99999')
+      .put('/api/catalogo-de-viandas/actualizar-menu-completo/99999')
       .set('Authorization', `Bearer ${token}`)
       .send({ nombre: 'No existe', precio: 100, cupoDiario: 5, fecha: fechaFutura() })
       .expect(404);
@@ -259,7 +276,7 @@ describe('Validación de Fechas en Pedidos', () => {
     const { menuPasado } = testData;
 
     const response = await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menuPasado.id, cantidad: 1 })
       .expect(400);
@@ -268,16 +285,11 @@ describe('Validación de Fechas en Pedidos', () => {
   });
 
   test('rechaza pedido si ya venció la hora límite (12:00 día anterior)', async () => {
-    // Creamos un menú para mañana: el plazo (12:00 de hoy) ya vence si son más de las 12
-    // En CI/testing esto puede variar, así que usamos un menú para pasado mañana
-    // y manipulamos la fecha para que el límite sea pasado.
-    // El test más confiable es el de fecha pasada, ya cubierto arriba.
-    // Este test verifica el mensaje correcto cuando el límite ya venció.
     const token = await login('uno@test.com');
     const { menuPasado } = testData;
 
     const response = await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menuPasado.id, cantidad: 1 })
       .expect(400);
@@ -290,11 +302,11 @@ describe('Validación de Fechas en Pedidos', () => {
    PAGINACIÓN
 ═══════════════════════════════════════════════════════ */
 describe('Paginación', () => {
-  test('GET /api/pedidos devuelve estructura paginada con data, total y hasMore', async () => {
+  test('GET /api/pedidos-de-viandas/listar-pedidos devuelve estructura paginada con data, total y hasMore', async () => {
     const token = await login('admin@test.com');
 
     const response = await request(app)
-      .get('/api/pedidos?limit=2&offset=0')
+      .get('/api/pedidos-de-viandas/listar-pedidos?limit=2&offset=0')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -306,11 +318,11 @@ describe('Paginación', () => {
     expect(Array.isArray(response.body.data)).toBe(true);
   });
 
-  test('GET /api/pedidos?limit=1 devuelve solo 1 resultado y hasMore=true si hay más', async () => {
+  test('GET /api/pedidos-de-viandas/listar-pedidos?limit=1 devuelve solo 1 resultado y hasMore=true si hay más', async () => {
     const token = await login('admin@test.com');
 
     const response = await request(app)
-      .get('/api/pedidos?limit=1&offset=0')
+      .get('/api/pedidos-de-viandas/listar-pedidos?limit=1&offset=0')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -327,14 +339,14 @@ describe('Paginación', () => {
 
     // Primero obtenemos el total
     const first = await request(app)
-      .get('/api/pedidos?limit=100&offset=0')
+      .get('/api/pedidos-de-viandas/listar-pedidos?limit=100&offset=0')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
     const total = first.body.total;
 
     const response = await request(app)
-      .get(`/api/pedidos?limit=10&offset=${total}`)
+      .get(`/api/pedidos-de-viandas/listar-pedidos?limit=10&offset=${total}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -342,11 +354,11 @@ describe('Paginación', () => {
     expect(response.body.hasMore).toBe(false);
   });
 
-  test('GET /api/menus devuelve estructura paginada', async () => {
+  test('GET /api/catalogo-de-viandas/listar-menus devuelve estructura paginada', async () => {
     const token = await login('uno@test.com');
 
     const response = await request(app)
-      .get('/api/menus?limit=1&offset=0')
+      .get('/api/catalogo-de-viandas/listar-menus?limit=1&offset=0')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -368,7 +380,7 @@ describe('Cupos y total', () => {
     const token = await login('uno@test.com');
 
     const response = await request(app)
-      .get('/api/menus?activo=true')
+      .get('/api/catalogo-de-viandas/listar-menus?activo=true')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -382,12 +394,60 @@ describe('Cupos y total', () => {
     const { menu } = testData;
 
     const response = await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: 1, total: 999999 })
+      .send({ menuId: menu.id, cantidad: 1, total: 999999, puntoEntrega: 'Recepción PB' })
       .expect(201);
 
     expect(Number(response.body.total)).toBe(1000);
+    expect(response.body.puntoEntrega).toBe('Recepción PB');
+  });
+
+  test('permite editar cantidad y observaciones mientras no este entregado', async () => {
+    const token = await login('uno@test.com');
+    
+    // Crear un menú específico con mucho cupo para este test
+    const testMenu = await Menu.create({
+      nombre: 'Menu Edicion',
+      descripcion: 'Menu para test de edicion',
+      precio: 1000,
+      cupoDiario: 100,
+      fecha: fechaFutura(),
+      activo: true
+    });
+
+    // Crear pedido inicial
+    const { body: pedido } = await request(app)
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ 
+        menuId: testMenu.id, 
+        cantidad: 1, 
+        puntoEntrega: 'Recepción PB',
+        turno: 'mañana'
+      })
+      .expect(201);
+
+    // Editar pedido
+    const response = await request(app)
+      .patch(`/api/pedidos-de-viandas/actualizar-pedido/${pedido.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ 
+        cantidad: 2, 
+        observaciones: 'Sin sal por favor',
+        turno: 'tarde'
+      })
+      .expect(200);
+
+    expect(response.body.cantidad).toBe(2);
+    expect(Number(response.body.total)).toBe(2000); // 1000 * 2
+    expect(response.body.observaciones).toBe('Sin sal por favor');
+    expect(response.body.turno).toBe('tarde');
+
+    // Verificar historial
+    const { Historial } = require('../src/models');
+    const h = await Historial.findOne({ where: { pedidoId: pedido.id, accion: 'EDICION' } });
+    expect(h).toBeTruthy();
   });
 
   test('rechaza pedido si supera cupo contando pendientes y confirmados', async () => {
@@ -397,7 +457,7 @@ describe('Cupos y total', () => {
     // cupoDiario=3, ya hay 1 pendiente + 1 confirmado = 2 reservados
     // pedir 2 más = 4 > 3 → 409
     await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menu.id, cantidad: 2 })
       .expect(409);
@@ -413,7 +473,7 @@ describe('Permisos', () => {
     const pedido = await Pedido.findOne();
 
     await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(403);
@@ -425,7 +485,7 @@ describe('Permisos', () => {
     const pedidoAjeno = await Pedido.findOne({ where: { usuarioId: usuario2.id } });
 
     await request(app)
-      .get(`/api/pedidos/${pedidoAjeno.id}`)
+      .get(`/api/pedidos-de-viandas/detalle-pedido/${pedidoAjeno.id}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(403);
   });
@@ -435,7 +495,7 @@ describe('Permisos', () => {
     const pedido = await Pedido.findOne();
 
     const response = await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(200);
@@ -450,7 +510,7 @@ describe('Permisos', () => {
 describe('Listado de Pedidos', () => {
   test('lista los pedidos del usuario actual sin token debería fallar', async () => {
     await request(app)
-      .get('/api/pedidos')
+      .get('/api/pedidos-de-viandas/listar-pedidos')
       .expect(401);
   });
 
@@ -458,7 +518,7 @@ describe('Listado de Pedidos', () => {
     const token = await login('uno@test.com');
 
     const response = await request(app)
-      .get('/api/pedidos')
+      .get('/api/pedidos-de-viandas/listar-pedidos')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -472,7 +532,7 @@ describe('Listado de Pedidos', () => {
     const token = await login('admin@test.com');
 
     const response = await request(app)
-      .get('/api/pedidos')
+      .get('/api/pedidos-de-viandas/listar-pedidos')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -486,7 +546,7 @@ describe('Listado de Pedidos', () => {
     const token = await login('admin@test.com');
 
     const response = await request(app)
-      .get('/api/pedidos?estado=pendiente')
+      .get('/api/pedidos-de-viandas/listar-pedidos?estado=pendiente')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -504,7 +564,7 @@ describe('Detalle de Pedido', () => {
     const pedido = testData.pedidos[0];
 
     const response = await request(app)
-      .get(`/api/pedidos/${pedido.id}`)
+      .get(`/api/pedidos-de-viandas/detalle-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -516,7 +576,7 @@ describe('Detalle de Pedido', () => {
     const token = await login('uno@test.com');
 
     await request(app)
-      .get('/api/pedidos/99999')
+      .get('/api/pedidos-de-viandas/detalle-pedido/99999')
       .set('Authorization', `Bearer ${token}`)
       .expect(404);
   });
@@ -525,7 +585,7 @@ describe('Detalle de Pedido', () => {
     const pedido = testData.pedidos[0];
 
     await request(app)
-      .get(`/api/pedidos/${pedido.id}`)
+      .get(`/api/pedidos-de-viandas/detalle-pedido/${pedido.id}`)
       .expect(401);
   });
 });
@@ -539,7 +599,7 @@ describe('Validación de Cantidad en Creación', () => {
     const { menu } = testData;
 
     await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menu.id, cantidad: 0 })
       .expect(400);
@@ -550,7 +610,7 @@ describe('Validación de Cantidad en Creación', () => {
     const { menu } = testData;
 
     await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menu.id, cantidad: -5 })
       .expect(400);
@@ -561,7 +621,7 @@ describe('Validación de Cantidad en Creación', () => {
     const { menu } = testData;
 
     await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menu.id, cantidad: 'abc' })
       .expect(400);
@@ -571,7 +631,7 @@ describe('Validación de Cantidad en Creación', () => {
     const { menu } = testData;
 
     await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .send({ menuId: menu.id, cantidad: 1 })
       .expect(401);
   });
@@ -585,7 +645,7 @@ describe('Cambio de Estado', () => {
     const pedido = await Pedido.findOne();
 
     await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .send({ estado: 'confirmado' })
       .expect(401);
   });
@@ -595,7 +655,7 @@ describe('Cambio de Estado', () => {
     const pedido = await Pedido.findOne();
 
     await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'entregado' })
       .expect(400);
@@ -605,7 +665,7 @@ describe('Cambio de Estado', () => {
     const token = await login('admin@test.com');
 
     await request(app)
-      .patch('/api/pedidos/99999/estado')
+      .patch('/api/pedidos-de-viandas/cambiar-estado-del-pedido/99999')
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(404);
@@ -616,7 +676,7 @@ describe('Cambio de Estado', () => {
     const pedido = testData.pedidos[0]; // estado: pendiente
 
     const response = await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(200);
@@ -629,7 +689,7 @@ describe('Cambio de Estado', () => {
     const pedido = testData.pedidos[0];
 
     const response = await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'cancelado' })
       .expect(200);
@@ -647,7 +707,7 @@ describe('Historial automático', () => {
     const pedido = testData.pedidos[0];
 
     await request(app)
-      .patch(`/api/pedidos/${pedido.id}/estado`)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
       .set('Authorization', `Bearer ${token}`)
       .send({ estado: 'confirmado' })
       .expect(200);
@@ -667,7 +727,7 @@ describe('Historial automático', () => {
     const { menu } = testData;
 
     const { body: nuevoPedido } = await request(app)
-      .post('/api/pedidos')
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
       .send({ menuId: menu.id, cantidad: 1 })
       .expect(201);
@@ -678,5 +738,110 @@ describe('Historial automático', () => {
 
     const creacion = historiales.find(h => h.accion === 'CREACION');
     expect(creacion).toBeTruthy();
+  });
+});
+
+/* ═══════════════════════════════════════════════════════
+   NUEVAS VALIDACIONES DE CUPO (PREVENTIVAS)
+═══════════════════════════════════════════════════════ */
+describe('Nuevas Validaciones de Cupo (Preventivas)', () => {
+  test('rechaza reducción de cupo de menú por debajo de las reservas actuales', async () => {
+    const token = await login('admin@test.com');
+    const { menu } = testData;
+
+    // Cupo actual: 3. Reservas actuales: 2 (1 pendiente + 1 confirmado).
+    // Intentar bajar a 1 debería fallar.
+    await request(app)
+      .patch(`/api/catalogo-de-viandas/actualizar-menu-parcial/${menu.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ cupoDiario: 1 })
+      .expect(409);
+  });
+
+  test('permite reducción de cupo de menú si es igual o superior a las reservas', async () => {
+    const token = await login('admin@test.com');
+    const { menu } = testData;
+
+    // Cupo actual: 3. Reservas: 2. Bajar a 2 debería estar OK.
+    await request(app)
+      .patch(`/api/catalogo-de-viandas/actualizar-menu-parcial/${menu.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ cupoDiario: 2 })
+      .expect(200);
+  });
+
+  test('rechaza reactivación de pedido cancelado si no hay cupo disponible', async () => {
+    const token = await login('admin@test.com');
+    const { menu, pedidos } = testData;
+    const pedidoCancelado = pedidos.find(p => p.estado === 'cancelado');
+
+    // Estado inicial: 2 reservados (1 pend + 1 conf), cupo 3. Queda 1 libre.
+    // Pedido cancelado tiene cantidad 1.
+    
+    // Primero llenamos el cupo creando un nuevo pedido de 1.
+    const tokenUser = await login('uno@test.com');
+    await request(app)
+      .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
+      .set('Authorization', `Bearer ${tokenUser}`)
+      .send({ menuId: menu.id, cantidad: 1 })
+      .expect(201);
+
+    // Ahora reservados = 3, cupo 3. Intentar reactivar el cancelado (cant 1) debe fallar.
+    await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedidoCancelado.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'pendiente' })
+      .expect(409);
+  });
+});
+
+/* ═══════════════════════════════════════════════════════
+   FLUJO DE ESTADOS Y PROTECCIONES
+═══════════════════════════════════════════════════════ */
+describe('Flujo de Estados y Protecciones', () => {
+  test('admin puede pasar de confirmado a entregado', async () => {
+    const token = await login('admin@test.com');
+    // Asegurarnos de tener un pedido en estado confirmado
+    const pedidoConfirmado = await Pedido.findOne({ where: { estado: 'confirmado' } });
+    
+    const response = await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedidoConfirmado.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'entregado' })
+      .expect(200);
+    
+    expect(response.body.estado).toBe('entregado');
+  });
+
+  test('rechaza transición de pendiente a entregado (debe ser confirmado primero)', async () => {
+    const token = await login('admin@test.com');
+    const pedidoPendiente = await Pedido.findOne({ where: { estado: 'pendiente' } });
+
+    await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedidoPendiente.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'entregado' })
+      .expect(400);
+  });
+
+  test('no permite modificar un pedido con estado entregado', async () => {
+    const token = await login('admin@test.com');
+    const pedido = await Pedido.findOne({ where: { estado: 'confirmado' } });
+
+    // Pasamos a entregado
+    await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'entregado' })
+      .expect(200);
+
+    // Intentar cambiarlo ahora a cualquier otro estado debe fallar
+    const response = await request(app)
+      .patch(`/api/pedidos-de-viandas/cambiar-estado-del-pedido/${pedido.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ estado: 'cancelado' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/entregado/i);
   });
 });
