@@ -1,55 +1,40 @@
-# TP Viandas 2026
+﻿# TP Viandas (Integrador)
 
-Sistema full stack de gestion de viandas con backend Node.js/Express, Sequelize/SQLite y frontend React/Vite.
+Descripción
+Proyecto con frontend (React + Vite) y backend (Node + Express + Sequelize + SQLite). Esta documentación ha sido consolidada aquí para facilitar el uso.
 
-## Backend
+Requisitos
+- Node.js (>=16)
+- npm o yarn
 
-```bash
-cd backend
-npm install
-npm run seed
-npm run dev
-```
+Instalación
+1. Backend: cd backend && npm install
+2. Frontend: cd frontend && npm install
 
-La API queda disponible en `http://localhost:3001/api`.
+Variables de entorno (backend)
+Crear un archivo .env en /backend con al menos:
+- PORT=3001
+- JWT_SECRET=tu_secreto
+(Otras variables pueden existir según el código.)
 
-El archivo SQLite persistente se crea en `backend/data/db.sqlite` al ejecutar `npm run seed` o al iniciar el servidor.
+Base de datos
+El backend usa SQLite por defecto. Para cargar datos de ejemplo:
+cd backend && npm run seed
 
-Usuarios cargados por seed:
+Ejecutar en desarrollo
+- Backend: cd backend && npm run dev
+- Frontend: cd frontend && npm run dev
 
-- `admin@viandas.com` / `admin123` rol `admin`
-- `ana@viandas.com` / `usuario123` rol `usuario`
-- `bruno@viandas.com` / `usuario123` rol `usuario`
+Construir para producción
+- Frontend: cd frontend && npm run build
+- Backend: npm start (en el directorio backend)
 
-Pruebas:
+Tests
+- Backend: cd backend && npm test
 
-```bash
-cd backend
-npm test
-```
+Estructura resumida
+- backend/: servidor Express, modelos Sequelize, scripts
+- frontend/: aplicación React con Vite
 
-Endpoints principales:
-
-- `POST /api/auth/login`
-- `GET /api/menus`
-- `POST /api/menus` requiere rol `admin`
-- `GET /api/pedidos`
-- `GET /api/pedidos/:id`
-- `POST /api/pedidos`
-- `PATCH /api/pedidos/:id/estado` requiere rol `admin`
-
-## Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-La app queda disponible en `http://localhost:5173`.
-
-Si la API corre en otra URL, crear `.env` en `frontend`:
-
-```bash
-VITE_API_URL=http://localhost:3001/api
-```
+Ayuda
+Para dudas, revisar el código o contactar al autor del proyecto.
