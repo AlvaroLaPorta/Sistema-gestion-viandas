@@ -11,6 +11,10 @@ exports.validateCreatePedido = [
     .optional()
     .isIn(['mañana', 'tarde', 'noche'])
     .withMessage('Turno inválido'),
+  body('puntoEntrega')
+    .isString()
+    .notEmpty()
+    .withMessage('El punto de entrega es requerido'),
 ];
 
 exports.validateUpdatePedido = [
