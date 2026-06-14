@@ -278,7 +278,7 @@ describe('Validación de Fechas en Pedidos', () => {
     const response = await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menuPasado.id, cantidad: 1 })
+      .send({ menuId: menuPasado.id, cantidad: 1, puntoEntrega: 'Recepción PB' })
       .expect(400);
 
     expect(response.body.message).toMatch(/fecha pasada/i);
@@ -291,7 +291,7 @@ describe('Validación de Fechas en Pedidos', () => {
     const response = await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menuPasado.id, cantidad: 1 })
+      .send({ menuId: menuPasado.id, cantidad: 1, puntoEntrega: 'Recepción PB' })
       .expect(400);
 
     expect(response.body.message).toBeDefined();
@@ -459,7 +459,7 @@ describe('Cupos y total', () => {
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: 2 })
+      .send({ menuId: menu.id, cantidad: 2, puntoEntrega: 'Recepción PB' })
       .expect(409);
   });
 });
@@ -616,7 +616,7 @@ describe('Validación de Cantidad en Creación', () => {
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: 0 })
+      .send({ menuId: menu.id, cantidad: 0, puntoEntrega: 'Recepción PB' })
       .expect(400);
   });
 
@@ -627,7 +627,7 @@ describe('Validación de Cantidad en Creación', () => {
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: -5 })
+      .send({ menuId: menu.id, cantidad: -5, puntoEntrega: 'Recepción PB' })
       .expect(400);
   });
 
@@ -638,7 +638,7 @@ describe('Validación de Cantidad en Creación', () => {
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: 'abc' })
+      .send({ menuId: menu.id, cantidad: 'abc', puntoEntrega: 'Recepción PB' })
       .expect(400);
   });
 
@@ -647,7 +647,7 @@ describe('Validación de Cantidad en Creación', () => {
 
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
-      .send({ menuId: menu.id, cantidad: 1 })
+      .send({ menuId: menu.id, cantidad: 1, puntoEntrega: 'Recepción PB' })
       .expect(401);
   });
 });
@@ -744,7 +744,7 @@ describe('Historial automático', () => {
     const { body: nuevoPedido } = await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${token}`)
-      .send({ menuId: menu.id, cantidad: 1 })
+      .send({ menuId: menu.id, cantidad: 1, puntoEntrega: 'Recepción PB' })
       .expect(201);
 
     const { Historial } = require('../src/models');
@@ -798,7 +798,7 @@ describe('Nuevas Validaciones de Cupo (Preventivas)', () => {
     await request(app)
       .post('/api/pedidos-de-viandas/crear-nuevo-pedido')
       .set('Authorization', `Bearer ${tokenUser}`)
-      .send({ menuId: menu.id, cantidad: 1 })
+      .send({ menuId: menu.id, cantidad: 1, puntoEntrega: 'Recepción PB' })
       .expect(201);
 
     // Ahora reservados = 3, cupo 3. Intentar reactivar el cancelado (cant 1) debe fallar.
